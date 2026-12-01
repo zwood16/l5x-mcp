@@ -331,3 +331,128 @@ def test_get_spec_default_budget_for_largest(editable):
     """The default max_chars handles the large SFC routines."""
     for program, name in SFC_ROUTINES:
         get_spec(editable, "routine", name, program=program, path=GFX)
+
+
+FBD_SCRAMBLED = """<FBDContent SheetSize="Letter" SheetOrientation="Landscape">
+<Sheet Number="1">
+<Wire FromID="1" ToID="2" ToParam="In"/>
+<Block Type="ADD" ID="2" X="300" Y="100" Operand="Add_01"/>
+<ORef ID="3" X="500" Y="100" Operand="Out_Tag"/>
+<IRef ID="1" X="100" Y="100" Operand="In_Tag"/>
+<Description>
+<![CDATA[A <sheet> & note]]>
+</Description>
+</Sheet>
+</FBDContent>"""
+
+SFC_SCRAMBLED = """<SFCContent SheetSize="Letter" SheetOrientation="Landscape">
+<DirectedLink FromID="0" ToID="1" Show="true"/>
+<Transition ID="1" X="10" Y="100" Operand="Tran_000">
+<Condition>
+<STContent>
+<Line Number="0">
+<![CDATA[a > 1]]>
+</Line>
+</STContent>
+</Condition>
+</Transition>
+<Step ID="0" X="10" Y="10" Operand="Step_000" InitialStep="true"/>
+</SFCContent>"""
+
+SHEET_ORDER = ["Description", "IRef", "ORef", "Block", "Wire"]
+
+
+def _tags(routine):
+    spec = routine.to_spec().content
+    from xml.etree import ElementTree as ET
+
+    root = ET.fromstring(spec)
+    return root
+
+
+def _check_fbd(routine):
+    root = _tags(routine)
+    assert [c.tag for c in root.find("Sheet")] == SHEET_ORDER
+    content = routine.to_spec().content
+    assert "<![CDATA[A <sheet> & note]]>" in content
+
+
+def _check_sfc(routine):
+    root = _tags(routine)
+    assert [c.tag for c in root] == ["Step", "Transition", "DirectedLink"]
+    assert "<![CDATA[a > 1]]>" in routine.to_spec().content
+
+
+class TestSchemaOrder:
+    def test_add_routine(self, editable):
+        for kind, text, check in (
+            ("FBD", FBD_SCRAMBLED, _check_fbd),
+            ("SFC", SFC_SCRAMBLED, _check_sfc),
+        ):
+            result = add_routine(
+                editable, "TankLevel", f"R{kind}", type=kind, content=text,
+                output_path=f"{kind}.L5X", path=GFX,
+            )  # fmt: skip
+            prog = _read(editable, result["file"]).programs["TankLevel"]
+            check(prog.routines[f"R{kind}"])
+
+    def test_set_routine_content(self, editable):
+        result = set_routine_content(
+            editable, "TankLevel", "MainRoutine", FBD_SCRAMBLED,
+            output_path="a.L5X", path=GFX,
+        )  # fmt: skip
+        _check_fbd(
+            _read(editable, result["file"])
+            .programs["TankLevel"]
+            .routines["MainRoutine"]
+        )
+        result = set_routine_content(
+            editable, "SFC_GearChange", "SimpleMotion", SFC_SCRAMBLED,
+            output_path="b.L5X", path=GFX,
+        )  # fmt: skip
+        _check_sfc(
+            _read(editable, result["file"])
+            .programs["SFC_GearChange"]
+            .routines["SimpleMotion"]
+        )
+
+    def test_create_routine_file(self, editable):
+        result = create_routine_file(
+            editable, "TankLevel",
+            {"name": "N", "type": "FBD", "content": FBD_SCRAMBLED},
+            "c.L5X", context_path=GFX,
+        )  # fmt: skip
+        text = (editable.root / result["file"]).read_text()
+        assert text.index("<IRef") < text.index("<ORef") < text.index("<Block")
+        assert text.index("<Block") < text.index("<Wire")
+
+    def test_replace_program(self, editable):
+        spec = get_spec(editable, "program", "TankLevel", path=GFX, max_chars=100000)[
+            "spec"
+        ]
+        spec["routines"] = [
+            *spec["routines"],
+            {"name": "Scr", "type": "FBD", "content": FBD_SCRAMBLED},
+            {"name": "ScrS", "type": "SFC", "content": SFC_SCRAMBLED},
+        ]
+        result = replace_program(editable, spec, output_path="p.L5X", path=GFX)
+        prog = _read(editable, result["file"]).programs["TankLevel"]
+        _check_fbd(prog.routines["Scr"])
+        _check_sfc(prog.routines["ScrS"])
+
+    def test_spec_malformed_content_is_l5x_error(self, editable):
+        spec = get_spec(editable, "program", "TankLevel", path=GFX, max_chars=100000)[
+            "spec"
+        ]
+        spec["routines"][0]["content"] = "<FBDContent>"
+        with pytest.raises(L5XError, match="not well-formed"):
+            replace_program(editable, spec, output_path="p.L5X", path=GFX)
+
+    @pytest.mark.parametrize(("program", "name"), FBD_ROUTINES + SFC_ROUTINES)
+    def test_in_order_content_is_byte_identical(self, editable, program, name):
+        content = _content(editable, program, name)
+        result = set_routine_content(
+            editable, program, name, content, output_path="i.L5X", path=GFX
+        )
+        routine = _read(editable, result["file"]).programs[program].routines[name]
+        assert routine.to_spec().content == content

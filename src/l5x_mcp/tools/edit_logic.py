@@ -13,7 +13,7 @@ from py_l5x.parsers.schema import insert_child, remove_child
 
 from l5x_mcp.editing import Edit, edit_errors
 from l5x_mcp.registry import L5XError, ProjectRegistry, lookup, lookup_routine
-from l5x_mcp.specs import RungSpecDict
+from l5x_mcp.specs import RungSpecDict, reorder_graphical
 from l5x_mcp.tools.edit_tags import references
 from l5x_mcp.tools.programs import _routine_type
 
@@ -130,6 +130,7 @@ def set_graphical_content(routine: Routine, kind: str, content: str) -> None:
         ValueError: From py_l5x when the content is not valid for `kind`.
     """
     new = _graphical_element(routine.name, kind, content)
+    reorder_graphical(new)
     element = routine._element  # py_l5x has no public setter for diagrams
     for old in element.findall(f"{kind}Content"):
         remove_child(element, old)
@@ -199,11 +200,12 @@ def add_routine(
     line); an FBD or SFC routine takes content (the <FBDContent> / <SFCContent>
     XML, e.g. copied from get_spec(kind="routine") of another routine; element
     IDs unique, wires/links refer to them; the diagram is not verified, open it
-    in Studio). Call it from the main routine with a JSR rung, e.g.
-    "JSR(NewRoutine,0);". Rung text and ST are only checked for balanced
-    brackets and a trailing ';' (rungs); undefined tags or wrong instructions
-    show up when Studio verifies the project. Use instructions valid for the
-    project's version (v36+ uses MOVE, EQ, ... instead of MOV, EQU, ...).
+    in Studio; elements are put into schema order automatically). Call it from
+    the main routine with a JSR rung, e.g. "JSR(NewRoutine,0);". Rung text and
+    ST are only checked for balanced brackets and a trailing ';' (rungs);
+    undefined tags or wrong instructions show up when Studio verifies the
+    project. Use instructions valid for the project's version (v36+ uses MOVE,
+    EQ, ... instead of MOV, EQU, ...).
 
     Args:
         registry: ProjectRegistry to load from.
@@ -543,7 +545,8 @@ def set_routine_content(
     pass it here. The routine keeps its name, description, position and
     main-routine setting. The content root must match the routine type. Element
     IDs must be unique within the routine and wires/links must refer to
-    existing IDs. The diagram logic is not verified; open the output in Studio.
+    existing IDs. Elements are put into schema order automatically. The diagram logic
+    is not verified; open the output in Studio.
 
     Args:
         registry: ProjectRegistry to load from.
