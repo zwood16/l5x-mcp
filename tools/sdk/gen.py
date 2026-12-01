@@ -1,9 +1,11 @@
-"""Generate the Studio 5000 harness runs (Linux). Usage: uv run python tools/sdk/gen.py
+"""Generate the Studio 5000 harness runs (Linux).
+
+Usage: uv run python tools/sdk/gen.py
 
 Runs every case in tests/golden_cases.py through the L5X tools (twice, to prove the
 output is deterministic) and writes one folder per VM run:
 
-    tools/sdk/run{37,38}_{blank,example,chain}/
+    tools/sdk/run{37,38}_{blank,example,chain,graphical}/
         <golden>.L5X ...    the generated files the run imports
         manifest.json       the steps runner.py executes on the VM
 
@@ -32,8 +34,8 @@ def generate_case(case: Any) -> bytes:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             shutil.copy(
-                golden_cases.FIXTURES_DIR / golden_cases.SOURCE,
-                root / golden_cases.SOURCE,
+                golden_cases.FIXTURES_DIR / case.source,
+                root / case.source,
             )
             out = golden_cases.run_case(ProjectRegistry(root), case)
             outputs.append(out.read_bytes())

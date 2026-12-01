@@ -1,4 +1,4 @@
-"""Turn the operands of a routine's logic into descriptions, types and values.
+r"""Turn the operands of a routine's logic into descriptions, types and values.
 
 :class:`OperandResolver` is bound to one container (a program or an AOI
 definition) and resolves the operand text found in its rungs or ST lines. Each
@@ -9,7 +9,7 @@ Scoping follows Logix:
 
 - Program routines see the program's own tags first, then controller tags,
   then module I/O. Names of tags that live in *other* programs are not visible
-  without a ``\\Prog.`` prefix, so such names (and enum words, labels and
+  without a ``\Prog.`` prefix, so such names (and enum words, labels and
   routine names) resolve to ``None``.
 - AOI routines see their parameters and local tags only.
 """

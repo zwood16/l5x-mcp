@@ -193,6 +193,30 @@ def _protected_aoi_result(file: str, aoi: Any) -> dict[str, Any]:
     )
 
 
+def _fbd_instances(routine: Any, aoi_name: str) -> list[dict[str, Any]]:
+    """Return the AddOnInstruction blocks of an FBD routine that call an AOI.
+
+    Args:
+        routine: FBD routine to scan.
+        aoi_name: AOI name (case-insensitive).
+
+    Returns:
+        One ``{sheet, element, operand}`` dict per matching block.
+    """
+    hits = []
+    for index, sheet in enumerate(routine.fbd.sheets, 1):
+        for block in sheet.aoi_blocks:
+            if block.name.lower() == aoi_name.lower():
+                hits.append(
+                    {
+                        "sheet": sheet.number if sheet.number is not None else index,
+                        "element": block.id_,
+                        "operand": block.operand,
+                    }
+                )
+    return hits
+
+
 def get_aoi(
     registry: ProjectRegistry,
     name: str,
@@ -250,7 +274,8 @@ def get_aoi(
             parameter's member (omitted if none)
         - local_tags: List of local tag summaries using tag_summary().
         - routines: List of routine dicts, each with:
-          - name, type (RLL/ST), rung_count (for RLL) or line_count (for ST)
+          - name, type (RLL/ST/FBD/SFC), rung_count (RLL), line_count (ST) or
+            sheet_count (FBD)
         - call_signature: A string like
           "Debounce(DebounceTag, onDelay, offDelay, state)" showing the RLL
           instruction operand order (backing tag first, then REQUIRED visible
@@ -261,6 +286,8 @@ def get_aoi(
           - routine: Routine name
           - rung: Rung index (for RLL routines)
           - line: Line number (for ST routines)
+          - sheet, element, operand: FBD sheet number, element ID and instance
+            tag of the AddOnInstruction block (for FBD routines)
         - instance_count: Total count of AOI instances found (may exceed 50).
         - logic: (only if include_logic=True) A dict mapping routine names to their
           as_text() logic output, so the response fits max_chars. Routines that do
@@ -341,6 +368,8 @@ def get_aoi(
         # Add rung_count for RLL or line_count for ST
         if routine.type_ == "RLL" and hasattr(routine, "rungs"):
             routine_dict["rung_count"] = len(routine.rungs)
+        elif routine.type_ == "FBD" and routine.fbd is not None:
+            routine_dict["sheet_count"] = len(routine.fbd.sheets)
         elif routine.type_ == "ST" and hasattr(routine, "st_code"):
             # Count lines in ST code
             st_text = routine.st_code
@@ -395,6 +424,19 @@ def get_aoi(
                                     "line": line_idx,
                                 }
                             )
+            # FBD AddOnInstruction blocks
+            elif routine.type_ == "FBD" and routine.fbd is not None:
+                for hit in _fbd_instances(routine, aoi.name):
+                    instance_count += 1
+                    if len(instances_list) < 50:
+                        instances_list.append(
+                            {
+                                "container_type": "program",
+                                "container": prog.name,
+                                "routine": routine.name,
+                                **hit,
+                            }
+                        )
 
     # Scan nested AOI routines (but skip this AOI's own routines)
     for other_aoi in project.aois.values():
@@ -431,6 +473,19 @@ def get_aoi(
                                     "line": line_idx,
                                 }
                             )
+            # FBD AddOnInstruction blocks
+            elif routine.type_ == "FBD" and routine.fbd is not None:
+                for hit in _fbd_instances(routine, aoi.name):
+                    instance_count += 1
+                    if len(instances_list) < 50:
+                        instances_list.append(
+                            {
+                                "container_type": "aoi",
+                                "container": other_aoi.name,
+                                "routine": routine.name,
+                                **hit,
+                            }
+                        )
 
     result["instances"] = instances_list
     result["instance_count"] = instance_count

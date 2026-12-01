@@ -52,8 +52,10 @@ and the tools return compact, structured summaries.
 _SHARED_BODY = """\
 Vocabulary: a controller runs Tasks (continuous/periodic/event) which schedule Programs.
 Programs contain program-scoped Tags and Routines (RLL = ladder rungs, ST = structured
-text). Controller-scoped tags are global. UDTs are user-defined data types; AOIs are
-Add-On Instructions (reusable instructions with parameters, local tags and logic).
+text, FBD = function block diagram, SFC = sequential function chart; FBD/SFC logic is
+shown by get_routine_logic as a text rendering). Controller-scoped tags are global.
+UDTs are user-defined data types; AOIs are Add-On Instructions (reusable instructions
+with parameters, local tags and logic).
 Modules are the I/O tree (local chassis + networked devices); module I/O tags such as
 Local:1:I are listed with scope="module_io".
 
@@ -83,6 +85,10 @@ Editing (write tools are enabled):
   replaced.
 - Replacing a UDT, AOI or program: get_spec returns the object as a spec in the form
   the add/replace tools accept; change that spec, then call the replace_* tool.
+- FBD/SFC routines: get_spec(kind="routine") returns the routine spec whose `content`
+  is its <FBDContent>/<SFCContent> XML; edit it and call set_routine_content, or pass
+  type + content to add_routine. Element IDs must be unique in a routine; wires and
+  links refer to them. AOIs can hold FBD logic but not SFC.
 - create_*_file and export_component write Studio Import Component files; no project
   is modified. Import them in Studio 5000. Exports copy source-protected AOIs
   encoded, as Studio does, and say so in warnings.
@@ -147,6 +153,7 @@ WRITE_TOOLS: list[Callable[..., Any]] = [
     edit_logic.replace_rung,
     edit_logic.remove_rungs,
     edit_logic.set_st_lines,
+    edit_logic.set_routine_content,
     definitions.add_data_type,
     definitions.replace_data_type,
     definitions.rename_data_type,
@@ -180,7 +187,14 @@ _WRITE = ToolAnnotations(
 
 
 def _compact_json(result: Any) -> str:
-    """Serialize a tool result as single-line JSON (no indentation or spaces)."""
+    """Serialize a tool result as single-line JSON (no indentation or spaces).
+
+    Args:
+        result: The JSON-serializable tool result.
+
+    Returns:
+        The compact JSON text.
+    """
     return json.dumps(result, separators=(",", ":"), ensure_ascii=False)
 
 
@@ -195,6 +209,18 @@ def bind_registry(
     The wrapper returns one compact JSON text block. With ``structured_output`` it
     also sets ``structured_content`` to the result dict, which matches the output
     schema derived from the dict return annotation.
+
+    Args:
+        fn: Tool function whose first parameter is ``registry``.
+        registry: Registry bound to that parameter.
+        structured_output: Also return ``structured_content`` and keep the
+            function's return annotation as the output schema.
+
+    Returns:
+        The wrapper, with ``registry`` removed from signature and docstring.
+
+    Raises:
+        TypeError: When `fn` does not take ``registry`` as its first parameter.
     """
     hints = get_type_hints(fn)
     sig = inspect.signature(fn)
@@ -228,7 +254,14 @@ def bind_registry(
 
 
 def _strip_registry_doc(doc: str) -> str:
-    """Drop the internal ``registry`` argument from an LLM-facing docstring."""
+    """Drop the internal ``registry`` argument from an LLM-facing docstring.
+
+    Args:
+        doc: The docstring text.
+
+    Returns:
+        The docstring without the ``registry:`` entry and its continuation lines.
+    """
     lines = doc.splitlines()
     out: list[str] = []
     skipping = False
@@ -260,6 +293,14 @@ def create_server(
 
     Write tools (``WRITE_TOOLS``) are registered unless ``read_only=True``, in
     which case only the read tools (``TOOLS``) are exposed.
+
+    Args:
+        registry: Project registry; a default one (cwd/env root) when None.
+        structured_output: Advertise output schemas and return structured content.
+        read_only: Register only the read tools.
+
+    Returns:
+        The configured MCP server.
     """
     registry = registry or ProjectRegistry()
     if read_only:

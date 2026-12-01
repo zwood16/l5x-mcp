@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<RSLogix5000Content SchemaRevision="1.0" SoftwareRevision="37.00" TargetName="GraphProg" TargetType="Program" ContainsContext="true">
+<Controller Use="Context" Name="Exported">
+<DataTypes Use="Context">
+</DataTypes>
+<Tags Use="Context">
+</Tags>
+<Programs Use="Context">
+<Program Use="Target" Name="GraphProg" TestEdits="false" MainRoutineName="Main" Disabled="false" Class="Standard" UseAsFolder="false">
+<Tags>
+<Tag Name="GfIn" TagType="Base" DataType="REAL">
+<Data Format="Decorated">
+<DataValue DataType="REAL" Radix="Float" Value="1.5"/>
+</Data>
+</Tag>
+<Tag Name="GfOut" TagType="Base" DataType="REAL"/>
+<Tag Name="GfAdd" TagType="Base" DataType="FBD_MATH"/>
+<Tag Name="GsIdle" TagType="Base" DataType="SFC_STEP"/>
+<Tag Name="GsRun" TagType="Base" DataType="SFC_STEP"/>
+<Tag Name="GsCountAct" TagType="Base" DataType="SFC_ACTION"/>
+<Tag Name="GsTran0" TagType="Base" DataType="BOOL"/>
+<Tag Name="GsTran1" TagType="Base" DataType="BOOL"/>
+<Tag Name="GsGo" TagType="Base" DataType="BOOL"/>
+<Tag Name="GsCount" TagType="Base" DataType="DINT"/>
+</Tags>
+<Routines>
+<Routine Name="Cycle" Type="SFC">
+<SFCContent SheetSize="Letter - 8.5 x 11 in" SheetOrientation="Landscape" StepName="Step" TransitionName="Tran" ActionName="Action" StopName="Stop">
+<Step ID="0" X="200" Y="100" Operand="GsIdle" HideDesc="false" DescX="255" DescY="85" DescWidth="0" InitialStep="true" PresetUsesExpr="false" LimitHighUsesExpr="false" LimitLowUsesExpr="false" ShowActions="true">
+</Step>
+<Step ID="1" X="200" Y="400" Operand="GsRun" HideDesc="false" DescX="255" DescY="385" DescWidth="0" InitialStep="false" PresetUsesExpr="false" LimitHighUsesExpr="false" LimitLowUsesExpr="false" ShowActions="true">
+<Action ID="2" Operand="GsCountAct" Qualifier="PulseRisingEdge" IsBoolean="false" PresetUsesExpr="false">
+<Body>
+<STContent>
+<Line Number="0">
+<![CDATA[GsCount := GsCount + 1;]]>
+</Line>
+</STContent>
+</Body>
+</Action>
+</Step>
+<Transition ID="3" X="200" Y="250" Operand="GsTran0" HideDesc="false" DescX="235" DescY="235" DescWidth="0">
+<Condition>
+<STContent>
+<Line Number="0">
+<![CDATA[GsGo]]>
+</Line>
+</STContent>
+</Condition>
+</Transition>
+<Transition ID="4" X="200" Y="550" Operand="GsTran1" HideDesc="false" DescX="235" DescY="535" DescWidth="0">
+<Condition>
+<STContent>
+<Line Number="0">
+<![CDATA[NOT GsGo]]>
+</Line>
+</STContent>
+</Condition>
+</Transition>
+<DirectedLink FromID="0" ToID="3" Show="true"/>
+<DirectedLink FromID="3" ToID="1" Show="true"/>
+<DirectedLink FromID="1" ToID="4" Show="true"/>
+<DirectedLink FromID="4" ToID="0" Show="false"/>
+</SFCContent>
+</Routine>
+<Routine Name="Main" Type="FBD">
+<FBDContent SheetSize="Tabloid - 11 x 17 in" SheetOrientation="Landscape">
+<Sheet Number="1">
+<Description>
+<![CDATA[Doubles GfIn]]>
+</Description>
+<IRef ID="0" X="100" Y="100" Operand="GfIn" HideDesc="false"/>
+<ORef ID="2" X="520" Y="100" Operand="GfOut" HideDesc="false"/>
+<Block Type="ADD" ID="1" X="300" Y="100" Operand="GfAdd" VisiblePins="SourceA SourceB Dest" HideDesc="false"/>
+<Wire FromID="0" ToID="1" ToParam="SourceA"/>
+<Wire FromID="0" ToID="1" ToParam="SourceB"/>
+<Wire FromID="1" FromParam="Dest" ToID="2"/>
+</Sheet>
+</FBDContent>
+</Routine>
+</Routines>
+</Program>
+</Programs>
+</Controller>
+</RSLogix5000Content>

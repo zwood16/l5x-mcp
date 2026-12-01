@@ -134,17 +134,17 @@ def references(
     program: str | None = None,
     alias_program: str | None = None,
 ) -> dict[str, Any] | None:
-    """Summarize logic that still refers to a routine or program name.
+    r"""Summarize logic that still refers to a routine or program name.
 
     AOI logic is not searched. For tags use :func:`tag_references`.
 
     Args:
         registry: The registry (used to read the output file).
         out_path: Root-relative path of the written file.
-        name: The routine name, or ``\\Program`` text, to look for.
+        name: The routine name, or ``\Program`` text, to look for.
         program: Limit the search to one program.
         alias_program: Also list alias tags whose target has the prefix
-            ``\\alias_program`` (for a renamed program).
+            ``\alias_program`` (for a renamed program).
 
     Returns:
         ``{"total": n, "locations": [...], "aliases": [...]}`` (empty parts
@@ -164,12 +164,12 @@ def references(
 def tag_references(
     registry: ProjectRegistry, out_path: str, name: str, scope: str
 ) -> dict[str, Any] | None:
-    """Summarize logic and alias tags that still refer to a removed/renamed tag.
+    r"""Summarize logic and alias tags that still refer to a removed/renamed tag.
 
     A controller tag is looked for in every program except those that define
     their own tag of that name (there the name means the program tag). A
     program tag is looked for in its own program as ``name`` and in all
-    programs as ``\\Program.name``. AOI logic is not searched.
+    programs as ``\Program.name``. AOI logic is not searched.
 
     Args:
         registry: The registry (used to read the output file).
@@ -249,7 +249,7 @@ def add_tags(
     path: str | None = None,
     overwrite: bool = False,
 ) -> dict[str, Any]:
-    """Add base or alias tags to a project and write the result to a new file.
+    r"""Add base or alias tags to a project and write the result to a new file.
 
     Each tag spec needs a name and either data_type (base tag) or alias_for
     (alias). value sets the initial value (scalar, string, {member: value} for
@@ -261,7 +261,7 @@ def add_tags(
     copy_from clones an existing tag's data (all values, including the local
     tags of AOI instances, which only exist in the L5K block): a tag of the
     same data type and dimensions, looked up in the scope first, then in the
-    controller tags (or "\\Program.Tag"). data_type and dimensions may then
+    controller tags (or "\Program.Tag"). data_type and dimensions may then
     be omitted; value, if given, is applied on top. Not for alias tags.
 
     Tags of source-protected AOI types can be added with a value (the readable
@@ -363,12 +363,12 @@ def check_spec_aliases(
 
 
 def find_copy_source(project: Project, ref: str, scope: str) -> Tag:
-    """Find the tag a ``copy_from`` refers to.
+    r"""Find the tag a ``copy_from`` refers to.
 
     Args:
         project: The project to look in (edited or context project).
         ref: Tag name (searched in ``scope``, then controller tags) or
-            ``\\Program.Tag``.
+            ``\Program.Tag``.
         scope: ``"controller"`` or the canonical name of the target program.
 
     Returns:
@@ -703,7 +703,7 @@ def set_tag_values(
     path: str | None = None,
     overwrite: bool = False,
 ) -> dict[str, Any]:
-    """Set tag values (initial/offline values) and write the result to a new file.
+    r"""Set tag values (initial/offline values) and write the result to a new file.
 
     values maps operand paths to new values, e.g. {"Motor.Speed": 900.0,
     "Recipe[2]": 5, "Delay.PRE": 5000, "Msg": "Hello",
@@ -723,7 +723,7 @@ def set_tag_values(
         output_path: New .L5X file (a bare name is written to the output
             folder; a path is root-relative). Must not be the source.
         scope: None (controller first, then programs), "controller", or a
-            program name; "\\Program.tag" operands select a program directly.
+            program name; "\Program.tag" operands select a program directly.
         path: Source .L5X file (None for auto-discovery). Never modified.
         overwrite: Replace output_path if this server wrote it earlier in this session.
 

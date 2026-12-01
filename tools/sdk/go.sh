@@ -6,11 +6,17 @@
 #
 #   tools/sdk/go.sh tools/sdk/run37_blank
 #
-# VM_SH overrides the vm.sh helper (default: the studio5000-sdk skill in ~/.copilot).
+# VM_SH overrides the vm.sh helper (default: the studio5000-sdk skill in ~/.claude,
+# then ~/.copilot).
 # The runner's exit code is returned, but results are pulled either way.
 set -euo pipefail
 
-VM_SH="${VM_SH:-$HOME/.copilot/skills/studio5000-sdk/scripts/vm.sh}"
+if [ -z "${VM_SH:-}" ]; then
+  for c in "$HOME/.claude/skills/studio5000-sdk/scripts/vm.sh" "$HOME/.copilot/skills/studio5000-sdk/scripts/vm.sh"; do
+    if [ -x "$c" ]; then VM_SH="$c"; break; fi
+  done
+fi
+VM_SH="${VM_SH:-$HOME/.claude/skills/studio5000-sdk/scripts/vm.sh}"
 if [ ! -x "$VM_SH" ]; then
   echo "vm.sh not found or not executable: $VM_SH (set VM_SH)" >&2
   exit 2

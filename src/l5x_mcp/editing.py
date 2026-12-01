@@ -221,6 +221,14 @@ class Edit:
     def __init__(
         self, registry: ProjectRegistry, source: Path, project: Project, out: Path
     ) -> None:
+        """Hold the state of one edit cycle.
+
+        Args:
+            registry: Registry the source project was resolved from.
+            source: Path of the source .L5X (never modified).
+            project: Freshly loaded project to edit.
+            out: Resolved output path that `save` writes to.
+        """
         self.registry = registry
         self.source = source
         self.project = project

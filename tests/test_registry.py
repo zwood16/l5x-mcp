@@ -80,10 +80,11 @@ class TestProjectRegistry:
         """Test discover finds all .L5X fixtures."""
         registry = ProjectRegistry(fixtures_dir)
         discovered = registry.discover()
-        assert len(discovered) == 9
+        assert len(discovered) == 10
         names = {p.name for p in discovered}
         assert names == {
             "example.L5X",
+            "graphical_example.L5X",
             "simple_example.L5X",
             "Debounce_AOI.L5X",
             "MainProgram_Program.L5X",
@@ -332,7 +333,7 @@ class TestIntegration:
         """Test discovering all fixture files."""
         registry = ProjectRegistry(fixtures_dir)
         discovered = registry.discover()
-        assert len(discovered) == 9
+        assert len(discovered) == 10
 
     def test_resolve_auto_picks_single_fixture(
         self, tmp_path: Path, fixtures_dir: Path
