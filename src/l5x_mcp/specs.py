@@ -83,7 +83,7 @@ class RungSpecDict(TypedDict):
 
 @with_config(_FORBID)
 class RoutineSpecDict(TypedDict):
-    """A routine: RLL (rungs) or ST (lines)."""
+    """A routine: RLL (rungs), ST (lines), or FBD/SFC (content XML)."""
 
     name: Annotated[
         str,
@@ -92,10 +92,22 @@ class RoutineSpecDict(TypedDict):
             "Postscan or EnableInFalse."
         ),
     ]
-    type: NotRequired[Literal["RLL", "ST"]]
+    type: NotRequired[Literal["RLL", "ST", "FBD", "SFC"]]
     rungs: NotRequired[list[RungSpecDict]]
     lines: NotRequired[
         Annotated[list[str], Field(description="ST source, one item per line.")]
+    ]
+    content: NotRequired[
+        Annotated[
+            str,
+            Field(
+                description="FBD/SFC only: the routine's <FBDContent> / "
+                "<SFCContent> element as L5X XML, as returned by "
+                "get_spec(kind='routine'). Element IDs must be unique within "
+                "the routine; wires/links refer to them. SFC is not allowed "
+                "in AOIs."
+            ),
+        ]
     ]
     description: NotRequired[str]
 

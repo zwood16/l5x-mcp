@@ -44,6 +44,7 @@ from l5x_mcp.specs import (
     TagSpecDict,
     to_py_spec,
 )
+from l5x_mcp.tools.edit_logic import GRAPHICAL, add_graphical_routine, check_graphical
 from l5x_mcp.tools.edit_tags import (
     _add_tag_spec,
     check_spec_aliases,
@@ -623,8 +624,10 @@ def create_routine_file(
 
     Import it into the named program (which must exist in the target
     project). An RLL routine takes rungs ([{text, comment?}]); an ST routine
-    takes lines. Tags of context_path used by the logic (program tags of
-    program first, then controller tags) and their types are included.
+    takes lines; an FBD/SFC routine takes content (its <FBDContent>/<SFCContent>
+    XML, see get_spec(kind="routine")). Tags of context_path used by the logic
+    (program tags of program first, then controller tags) and their types are
+    included.
 
     tags: this is the way to add NEW program tags for the logic. They are
     created in the program before export and carried in the file as context,
@@ -640,7 +643,7 @@ def create_routine_file(
     Args:
         registry: ProjectRegistry to load from.
         program: Program the routine belongs to.
-        routine: The routine spec (name, type, rungs or lines, description).
+        routine: The routine spec (name, type, rungs, lines or content, description).
         output_path: New .L5X file (a bare name is written to the output
             folder; a path is root-relative). Must not be the source.
         context_path: Optional project with the tags/types the logic uses.
@@ -659,6 +662,7 @@ def create_routine_file(
         raise L5XError("lines are for ST routines; use rungs for RLL")
     if spec.type_ == "ST" and spec.rungs:
         raise L5XError("rungs are for RLL routines; use lines for ST")
+    check_graphical(spec.name, spec.type_, spec.content, spec.rungs, spec.lines)
     project = _context(registry, context_path)
     prog = _host_program(project, program)
     _check_free(prog.routines, spec.name, "Routine")
@@ -666,7 +670,12 @@ def create_routine_file(
         _add_program_tags(prog, tags, project, context_path) if tags else ([], [])
     )
     with edit_errors(f"routine {spec.name!r}"):
-        new = prog.routines.add(spec.name, spec.type_, description=spec.description)
+        if spec.type_ in GRAPHICAL:
+            new = add_graphical_routine(
+                prog, spec.name, spec.type_, spec.content, spec.description
+            )
+        else:
+            new = prog.routines.add(spec.name, spec.type_, description=spec.description)
         for rung in spec.rungs:
             new.add_rung(rung.text, rung.comment or None)
         if spec.lines:

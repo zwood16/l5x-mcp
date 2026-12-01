@@ -7,6 +7,7 @@ and view routine logic (RLL rungs, ST lines, etc.) from L5X exports.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 from typing import Any, NamedTuple
@@ -16,9 +17,15 @@ from py_l5x.parsers.project import Project
 from py_l5x.parsers.routine import Routine, RoutinesCollection
 
 from l5x_mcp.operand_resolver import OperandResolver
+from l5x_mcp.operands import extract_st_operands, strip_st_comments
 from l5x_mcp.registry import L5XError, ProjectRegistry, lookup
 from l5x_mcp.serialize import compact, first_line, tag_summary
-from l5x_mcp.tools.search import _strip_st_comments_per_line
+from l5x_mcp.tools.search import (
+    BODY_SECTION,
+    TEXT_SECTION,
+    _strip_st_comments_per_line,
+    graphical_line_sections,
+)
 
 # Maximum rungs to return by default; can be overridden in tests
 MAX_RUNGS_DEFAULT = 200
@@ -40,6 +47,18 @@ _OMITTED_KEY = "operands_omitted"
 
 # Shown when a non-constant value was included in the operands
 VALUES_NOTE = "values are the offline snapshot saved in the export, not live data"
+
+
+def _diagram_counts(routine: Routine) -> dict[str, int]:
+    """Return sheet_count (FBD) or step_count/transition_count (SFC)."""
+    if routine.fbd is not None:
+        return {"sheet_count": len(routine.fbd.sheets)}
+    if routine.sfc is not None:
+        return {
+            "step_count": len(routine.sfc.steps),
+            "transition_count": len(routine.sfc.transitions),
+        }
+    return {}
 
 
 def _routine_type(routine: Routine) -> str:
@@ -240,6 +259,8 @@ def get_program(
             routine_dict["rung_count"] = len(routine.rungs)
         elif routine_kind == "ST":
             routine_dict["line_count"] = len(routine.st_lines)
+        else:
+            routine_dict.update(_diagram_counts(routine))
         routines_list.append(routine_dict)
     routines_list.extend(protected_routine_entries(prog))
 
@@ -312,6 +333,8 @@ def list_routines(
             routine_dict["rung_count"] = len(routine.rungs)
         elif routine_kind == "ST":
             routine_dict["line_count"] = len(routine.st_lines)
+        else:
+            routine_dict.update(_diagram_counts(routine))
         routines_list.append(routine_dict)
     if container_kind == "program":
         routines_list.extend(
@@ -858,6 +881,88 @@ def _line_candidates(
         )
 
 
+GRAPHICAL_NOTE = (
+    "Text rendering of the diagram (not editable line by line). To change it: "
+    'get_spec(kind="routine", program=..., name=...) for the XML content, then '
+    "set_routine_content (program routine) or replace_aoi (AOI routine)."
+)
+
+_GRAPHICAL_TYPES = ("FBD", "SFC")
+
+
+def _graphical_known_operands(rtn: Routine, kind: str) -> list[str]:
+    """Return the tag operands a diagram routine references.
+
+    FBD: ``fbd.operands()``. SFC: ``sfc.operands()`` plus the operands found in
+    the routine's embedded ST blocks (comments removed).
+    """
+    if kind == "FBD":
+        return list(rtn.fbd.operands())
+    found = list(rtn.sfc.operands())
+    for block in rtn.sfc.st_blocks():
+        code = strip_st_comments(block.text.splitlines())
+        for line in code:
+            try:
+                found.extend(extract_st_operands(line))
+            except ValueError:
+                continue
+    return list(dict.fromkeys(found))
+
+
+def _operand_pattern(operands: dict[str, dict[str, Any]]) -> re.Pattern[str] | None:
+    """Compile a case-insensitive whole-token matcher for the given operands."""
+    if not operands:
+        return None
+    alternatives = "|".join(
+        re.escape(op) for op in sorted(operands, key=len, reverse=True)
+    )
+    return re.compile(rf"(?<![\w.])(?:{alternatives})(?![\w])", re.IGNORECASE)
+
+
+def _graphical_operands(
+    resolver: OperandResolver, rtn: Routine, kind: str
+) -> tuple[dict[str, dict[str, Any]], re.Pattern[str] | None]:
+    """Resolve the routine's known operands; unresolvable ones are dropped."""
+    resolved: dict[str, dict[str, Any]] = {}
+    for op in _graphical_known_operands(rtn, kind):
+        entry = resolver.resolve(op)
+        if entry is not None:
+            resolved[op] = entry
+    return resolved, _operand_pattern(resolved)
+
+
+def _graphical_candidates(
+    lines: list[str],
+    sections: list[str],
+    detail: str,
+    start: int,
+    end: int | None,
+    operands: dict[str, dict[str, Any]],
+    pattern: re.Pattern[str] | None,
+) -> Iterator[_Candidate]:
+    """Yield a candidate for each as_text() line kept by ``detail`` in range.
+
+    full keeps every line; logic drops the Text section and blank lines;
+    outline keeps only header and text lines. Numbers are the 0-based indexes
+    into as_text().splitlines().
+    """
+    by_lower = {op.lower(): op for op in operands}
+    for number, (line, section) in enumerate(zip(lines, sections, strict=True)):
+        if not _in_range(number, start, end):
+            continue
+        if detail == "logic" and (section == TEXT_SECTION or not line):
+            continue
+        if detail == "outline" and (section == BODY_SECTION or not line):
+            continue
+        found: dict[str, dict[str, Any]] | None = None
+        if pattern is not None:
+            found = {}
+            for match in pattern.finditer(line):
+                op = by_lower[match.group(0).lower()]
+                found[op] = operands[op]
+        yield _Candidate(number, {"number": number, "text": line}, found or None)
+
+
 def get_routine_logic(
     registry: ProjectRegistry,
     routine: str,
@@ -871,7 +976,7 @@ def get_routine_logic(
     include_values: bool = False,
     path: str | None = None,
 ) -> dict[str, Any]:
-    """Get the logic of a routine (RLL rungs or ST lines), within a size budget.
+    """Get the logic of a routine (RLL rungs, ST lines, FBD/SFC text), within a budget.
 
     detail (choose by what you need):
     - "logic": the cheapest way to skim what the code does. Number and text
@@ -909,6 +1014,17 @@ def get_routine_logic(
     start_rung=next_start_rung, or use a narrower range or a larger max_chars.
     For a first pass on a long routine, use detail="logic".
 
+    FBD and SFC routines (programs and AOIs) are returned as the lines of a text
+    rendering of the diagram (number = 0-based line index): FBD shows per sheet
+    a "Sheet n" header, Elements, Wires and Text; SFC shows the steps (with their
+    actions and ST), transitions and branches, then Links and Text. "logic"
+    leaves out the Text section (text boxes); "outline" returns only the Sheet
+    headers (FBD) or the element header lines (Step/Transition/Branch, SFC)
+    plus the Text section. Operands are attributed to the lines that mention
+    them. To edit one, use get_spec(kind="routine") for its XML content and
+    set_routine_content (program) or replace_aoi (AOI). A routine too long for
+    max_chars is cut and the truncation note replaces the editing note.
+
     Args:
         registry: ProjectRegistry to load from.
         routine: Routine name (case-insensitive lookup).
@@ -929,6 +1045,7 @@ def get_routine_logic(
         - ST: total_lines, lines (array).
         - operands, operands_unparsed, operands_omitted, values_note when
           applicable.
+        - FBD/SFC: total_lines, lines (array of {number, text}), note.
         - Other: note about unsupported type.
         When output was cut: truncated, returned_rungs, next_start_rung (if items
         were omitted), and note.
@@ -964,7 +1081,9 @@ def get_routine_logic(
     start, end = _resolve_range(start_rung, end_rung)
 
     with_operands = (
-        include_operands and detail != "outline" and routine_kind in ("RLL", "ST")
+        include_operands
+        and detail != "outline"
+        and routine_kind in ("RLL", "ST", *_GRAPHICAL_TYPES)
     )
     resolver = (
         OperandResolver(
@@ -1020,8 +1139,31 @@ def get_routine_logic(
             )
         )
 
+    elif routine_kind in _GRAPHICAL_TYPES:
+        lines = rtn.as_text().splitlines()
+        sections = graphical_line_sections(routine_kind, lines)
+        operands: dict[str, dict[str, Any]] = {}
+        pattern = None
+        if resolver is not None:
+            operands, pattern = _graphical_operands(resolver, rtn, routine_kind)
+        result["total_lines"] = len(lines)
+        result["note"] = GRAPHICAL_NOTE
+        result.update(
+            _budgeted_items(
+                result,
+                "lines",
+                "line",
+                lambda: _graphical_candidates(
+                    lines, sections, detail, start, end, operands, pattern
+                ),
+                len(lines),
+                max_chars,
+                with_operands=resolver is not None,
+            )
+        )
+
     else:
-        # FBD, SFC, or other unsupported type
+        # Other unsupported type
         result["note"] = f"py_l5x does not parse {routine_kind} routines yet."
         result.update(_fit_description(result, None, 0, max_chars))
 

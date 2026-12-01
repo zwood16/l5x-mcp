@@ -259,6 +259,84 @@ def _st_search_lines(routine: Any, kind: str) -> list[tuple[int, str]]:
     return [(number, code) for (number, _), code in zip(raw, stripped, strict=True)]
 
 
+# Section of a rendered line (see graphical_line_sections)
+HEADER_SECTION, BODY_SECTION, TEXT_SECTION = "header", "body", "text"
+
+
+def _fbd_line_sections(lines: list[str]) -> list[str]:
+    """Classify each FBD as_text() line as header, body or text.
+
+    Header: a ``Sheet <n>[: description]`` line and the indented description
+    lines under it (up to the first ``Elements``/``Wires``/``Text`` title).
+    Text: the ``Text`` title and the text box lines after it, up to the next
+    sheet. Everything else (Elements, Wires and their lines) is body.
+    """
+    sections: list[str] = []
+    current = HEADER_SECTION
+    for line in lines:
+        if line.startswith("Sheet "):
+            current = HEADER_SECTION
+        elif line in ("Elements", "Wires"):
+            current = BODY_SECTION
+        elif line == "Text":
+            current = TEXT_SECTION
+        sections.append(current)
+    return sections
+
+
+def _sfc_line_sections(lines: list[str]) -> list[str]:
+    """Classify each SFC as_text() line as header, body or text.
+
+    Header: an unindented element line (``Step``, ``Transition``, ``Branch``
+    ...). Text: the ``Text`` title and the text box lines after it. Body:
+    indented element lines (actions, ST) and the ``Links`` section.
+    """
+    sections: list[str] = []
+    in_text = False
+    for line in lines:
+        if line == "Text":
+            in_text = True
+        if in_text:
+            sections.append(TEXT_SECTION)
+        elif line == "Links" or line.startswith(" ") or not line:
+            sections.append(BODY_SECTION)
+        else:
+            sections.append(HEADER_SECTION)
+    return sections
+
+
+def graphical_line_sections(kind: str, lines: list[str]) -> list[str]:
+    """Return the section of each line of a routine's as_text() rendering."""
+    return _fbd_line_sections(lines) if kind == "FBD" else _sfc_line_sections(lines)
+
+
+def graphical_search_lines(routine: Any, kind: str) -> list[tuple[int, str]]:
+    """Return (line_number, text) pairs of an FBD/SFC routine to search.
+
+    The lines are ``routine.as_text()`` lines, numbered by 0-based index. For
+    kind="text" every line is returned. For other kinds the text box (Text
+    section) lines are skipped, and SFC lines are comment-stripped like ST.
+
+    Args:
+        routine: A py_l5x Routine with FBD or SFC content.
+        kind: The search kind ("tag", "instruction", or "text").
+
+    Returns:
+        List of (line number, text) tuples in document order.
+    """
+    lines = routine.as_text().splitlines()
+    if kind == "text":
+        return list(enumerate(lines))
+    sections = graphical_line_sections("FBD" if routine.fbd else "SFC", lines)
+    if routine.sfc is not None:
+        lines = _strip_st_comments_per_line(lines)
+    return [
+        (number, text)
+        for number, (text, section) in enumerate(zip(lines, sections, strict=True))
+        if section != TEXT_SECTION
+    ]
+
+
 def _classify_tag_usage(
     text: str, match_pos: int, aoi_names: set[str] | None = None
 ) -> str:
@@ -393,8 +471,8 @@ def find_references(
 ) -> dict[str, Any]:
     """Find references to a tag, instruction, or text in program logic.
 
-    Scans RLL rungs and ST code across programs (and optionally AOIs) to find
-    matches based on the search kind.
+    Scans RLL rungs, ST code and FBD/SFC routines across programs (and optionally
+    AOIs) to find matches based on the search kind.
 
     When kind="tag", matches whole identifiers with word boundaries:
     - 'foo' matches 'Var_foo' end, 'foo.member', 'foo[index]' but not 'x_foo' prefix
@@ -408,6 +486,14 @@ def find_references(
     commented-out code and comment prose are not reported. The reported
     ``line`` is the original ST line number and ``text`` is the stripped code.
     kind="text" searches the raw ST lines and RLL rung comments.
+
+    FBD and SFC routines (routine_type "FBD"/"SFC") are searched through their
+    text rendering (get_routine_logic shows it): ``line`` is the 0-based line
+    index into that rendering and ``text`` the line. kind="tag" and
+    kind="instruction" skip the Text section (text boxes); SFC lines are
+    comment-stripped like ST. kind="text" searches every line. FBD blocks and
+    AOI blocks match kind="instruction" through their ``Block n: PIDE(tag)`` /
+    ``AddOnInstruction n: Name(tag)`` lines. No usage is reported for FBD/SFC.
 
     When kind="text", case-insensitive substring matching in logic text and comments.
 
@@ -429,7 +515,7 @@ def find_references(
         - truncated: Present and True if results exceed limit
         - matches: List of match dicts with container_type, container, routine,
                    routine_type, rung/line, text, comment (RLL only),
-                   usage (tag kind only)
+                   usage (tag kind, RLL only)
         - summary: Dict of "<container>/<routine>": count grouping
         - note: Lists source-protected routines in scope (their logic is not
                 searched), when any.
@@ -505,9 +591,40 @@ def find_references(
         container_key = f"{container}/{routine_name}"
         summary[container_key] = summary.get(container_key, 0) + 1
 
+    def scan_graphical(
+        container_type: str, container: str, routine_name: str, routine: Any
+    ) -> None:
+        """Search the as_text() lines of an FBD or SFC routine (no usage)."""
+        routine_type = "FBD" if routine.fbd is not None else "SFC"
+        for line_number, line_text in graphical_search_lines(routine, kind):
+            if not line_text:
+                continue
+            if use_aliases:
+                line_matches, mnemonics = search_fn(line_text, query)
+                matched_mnemonics.update(mnemonics)
+            else:
+                line_matches = search_fn(line_text, query)
+            for _ in line_matches:
+                add_match(
+                    container_type,
+                    container,
+                    routine_name,
+                    routine_type,
+                    "line",
+                    line_number,
+                    line_text,
+                )
+
+    def is_graphical(routine: Any) -> bool:
+        return routine.fbd is not None or routine.sfc is not None
+
     # Search programs
     for prog_name, prog_obj in target_programs.items():
         for routine_name, routine in prog_obj.routines.items():
+            # Search FBD/SFC text rendering
+            if is_graphical(routine):
+                scan_graphical("program", prog_name, routine_name, routine)
+
             # Search RLL rungs
             if routine.rungs:
                 for rung in routine.rungs:
@@ -572,6 +689,10 @@ def find_references(
         for aoi_name, aoi_obj in project.aois.items():
             for routine_name, routine in aoi_obj.routines.items():
                 container_key = f"{aoi_name}/{routine_name}"
+
+                # Search FBD/SFC text rendering
+                if is_graphical(routine):
+                    scan_graphical("aoi", aoi_name, routine_name, routine)
 
                 # Search RLL rungs
                 if routine.rungs:
@@ -671,6 +792,17 @@ def _protected_routines_note(programs: Any) -> str | None:
 _INSTRUCTION_RE = re.compile(r"\b([A-Z_][A-Z0-9_]*)\s*\(", re.IGNORECASE)
 
 
+def _fbd_instruction_keys(fbd: Any) -> list[str]:
+    """Return the upper-case instruction name of every FBD block, function and
+    AddOnInstruction block (one entry per occurrence)."""
+    keys = []
+    for sheet in fbd.sheets:
+        keys.extend(block.type_.upper() for block in sheet.blocks)
+        keys.extend(func.type_.upper() for func in sheet.functions)
+        keys.extend(aoi_block.name.upper() for aoi_block in sheet.aoi_blocks)
+    return keys
+
+
 def instruction_usage(
     registry: ProjectRegistry,
     program: str | None = None,
@@ -679,8 +811,10 @@ def instruction_usage(
     """Count usage of every instruction mnemonic in program logic.
 
     Scans RLL rungs across all programs (or a specific program) and AOIs,
-    extracting instruction mnemonics and counting their frequency.
-    Sorted by count (descending).
+    extracting instruction mnemonics and counting their frequency. FBD routines
+    count each block and function by its instruction type, and each
+    AddOnInstruction block by its AOI name, once per occurrence. ST and SFC
+    code are not counted. Sorted by count (descending).
 
     Args:
         registry: ProjectRegistry instance
@@ -721,6 +855,9 @@ def instruction_usage(
             for rung in routine.rungs or []:
                 for match in _INSTRUCTION_RE.finditer(rung.text or ""):
                     key = match.group(1).upper()
+                    instruction_counts[key] = instruction_counts.get(key, 0) + 1
+            if routine.fbd is not None:
+                for key in _fbd_instruction_keys(routine.fbd):
                     instruction_counts[key] = instruction_counts.get(key, 0) + 1
 
     instructions = []

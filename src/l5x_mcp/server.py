@@ -52,8 +52,10 @@ and the tools return compact, structured summaries.
 _SHARED_BODY = """\
 Vocabulary: a controller runs Tasks (continuous/periodic/event) which schedule Programs.
 Programs contain program-scoped Tags and Routines (RLL = ladder rungs, ST = structured
-text). Controller-scoped tags are global. UDTs are user-defined data types; AOIs are
-Add-On Instructions (reusable instructions with parameters, local tags and logic).
+text, FBD = function block diagram, SFC = sequential function chart; FBD/SFC logic is
+shown by get_routine_logic as a text rendering). Controller-scoped tags are global.
+UDTs are user-defined data types; AOIs are Add-On Instructions (reusable instructions
+with parameters, local tags and logic).
 Modules are the I/O tree (local chassis + networked devices); module I/O tags such as
 Local:1:I are listed with scope="module_io".
 
@@ -83,6 +85,10 @@ Editing (write tools are enabled):
   replaced.
 - Replacing a UDT, AOI or program: get_spec returns the object as a spec in the form
   the add/replace tools accept; change that spec, then call the replace_* tool.
+- FBD/SFC routines: get_spec(kind="routine") returns the routine spec whose `content`
+  is its <FBDContent>/<SFCContent> XML; edit it and call set_routine_content, or pass
+  type + content to add_routine. Element IDs must be unique in a routine; wires and
+  links refer to them. AOIs can hold FBD logic but not SFC.
 - create_*_file and export_component write Studio Import Component files; no project
   is modified. Import them in Studio 5000. Exports copy source-protected AOIs
   encoded, as Studio does, and say so in warnings.
@@ -147,6 +153,7 @@ WRITE_TOOLS: list[Callable[..., Any]] = [
     edit_logic.replace_rung,
     edit_logic.remove_rungs,
     edit_logic.set_st_lines,
+    edit_logic.set_routine_content,
     definitions.add_data_type,
     definitions.replace_data_type,
     definitions.rename_data_type,

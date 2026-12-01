@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-An MCP server (stdio) that exposes Rockwell Studio 5000 `.L5X` project exports to LLM agents as compact JSON tool results. Parsing is done by `py_l5x` (the author's own library, pinned to a GitHub release wheel via `[tool.uv.sources]` in `pyproject.toml`). Only RLL and ST routine logic is parsed; FBD/SFC are recognized but return an "unsupported" note. Write tools (enabled unless `--read-only` / `L5X_MCP_READ_ONLY`) edit projects and create Import Component files through py_l5x's write API.
+An MCP server (stdio) that exposes Rockwell Studio 5000 `.L5X` project exports to LLM agents as compact JSON tool results. Parsing is done by `py_l5x` (the author's own library, from PyPI). RLL and ST logic is shown as rungs/lines; FBD and SFC routines are shown as py_l5x's `as_text()` rendering (line items, classified by `search.graphical_line_sections`) and written as raw `<FBDContent>`/`<SFCContent>` XML (`content` in routine specs, `add_routine`, `set_routine_content`). Write tools (enabled unless `--read-only` / `L5X_MCP_READ_ONLY`) edit projects and create Import Component files through py_l5x's write API.
 
 ## Commands
 
@@ -42,7 +42,7 @@ uv run l5x-mcp --root tests/fixtures      # run the server manually (add --read-
 
 ## Tests
 
-`tests/test_server.py` runs end-to-end through a real MCP `Client`. It checks that the tool list matches `TOOLS` and that no schema leaks `registry`. `tests/fixtures/` holds sample exports copied from the py_l5x repo: `example.L5X` is the main full project, and the others are component exports (AOI, program, routine, rung, module, UDT). Because the fixtures dir holds several files, tests must pass `path=`. Write-tool tests use the `editable` fixture (a `ProjectRegistry` over a tmp copy of the fixtures).
+`tests/test_server.py` runs end-to-end through a real MCP `Client`. It checks that the tool list matches `TOOLS` and that no schema leaks `registry`. `tests/fixtures/` holds sample exports copied from the py_l5x repo: `example.L5X` is the main full project, `graphical_example.L5X` is py_l5x's newer copy of it with FBD/SFC routines (used by the graphical tests), and the others are component exports (AOI, program, routine, rung, module, UDT). Because the fixtures dir holds several files, tests must pass `path=`. Write-tool tests use the `editable` fixture (a `ProjectRegistry` over a tmp copy of the fixtures).
 
 ## Launch-directory gotcha
 
