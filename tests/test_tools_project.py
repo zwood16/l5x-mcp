@@ -20,7 +20,7 @@ class TestListL5xFiles:
         assert "root" in result
         assert "files" in result
         assert "file" not in result
-        assert len(result["files"]) == 9
+        assert len(result["files"]) == 10
 
         paths = {f["path"] for f in result["files"]}
         assert "example.L5X" in paths
@@ -256,7 +256,7 @@ class TestProjectOverview:
     def test_auto_discovery(self, registry):
         """project_overview with no path in single-file root works."""
         # This uses the registry which has exactly one file in this context
-        # Actually, registry.root points to fixtures which has 9 files,
+        # Actually, registry.root points to fixtures which has 10 files,
         # so this should fail. Let's test with explicit path instead.
         result = project_overview(registry, EXAMPLE)
         assert result["target_name"] == "Example_PLC"

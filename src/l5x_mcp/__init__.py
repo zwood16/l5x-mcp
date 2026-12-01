@@ -43,6 +43,14 @@ def _output_dir_argument(value: str) -> str:
 
 
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+    """Parse the command-line arguments (with environment-variable fallbacks).
+
+    Args:
+        argv: Argument list to parse; defaults to `sys.argv[1:]`.
+
+    Returns:
+        The parsed arguments namespace.
+    """
     parser = argparse.ArgumentParser(
         prog="l5x-mcp",
         description="MCP server for exploring Studio 5000 .L5X project exports.",
@@ -97,6 +105,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> None:
+    """Run the l5x-mcp server (entry point).
+
+    Args:
+        argv: Argument list to parse; defaults to `sys.argv[1:]`.
+    """
     args = parse_args(argv)
 
     from l5x_mcp.registry import ProjectRegistry

@@ -272,9 +272,10 @@ def add_aoi(
     """Add an Add-On Instruction and write the result to a new file.
 
     EnableIn/EnableOut are added automatically. A "Logic" routine is required
-    (RLL rungs or ST lines). Input/Output parameters must be atomic scalars;
-    structures and arrays must be InOut. RLL calls take the instance tag
-    followed by the Required parameters in order, e.g. "MyAoi(inst,In1,Out1);".
+    (RLL rungs, ST lines or FBD content; no SFC). Input/Output parameters must
+    be atomic scalars; structures and arrays must be InOut. RLL calls take the
+    instance tag followed by the Required parameters in order, e.g.
+    "MyAoi(inst,In1,Out1);".
 
     Args:
         registry: ProjectRegistry to load from.
@@ -502,11 +503,11 @@ def rename_program(
     path: str | None = None,
     overwrite: bool = False,
 ) -> dict[str, Any]:
-    """Rename a program (task schedules follow); write to a new file.
+    r"""Rename a program (task schedules follow); write to a new file.
 
-    "\\OldName.tag" references in other programs' logic are NOT updated; the
+    "\OldName.tag" references in other programs' logic are NOT updated; the
     result lists them (references), together with alias tags whose target
-    still uses "\\OldName.".
+    still uses "\OldName.".
 
     Args:
         registry: ProjectRegistry to load from.

@@ -198,7 +198,7 @@ def get_tag(
     max_elements: int = 32,
     path: str | None = None,
 ) -> dict[str, Any]:
-    """Get a tag, or the value at an operand path inside it.
+    r"""Get a tag, or the value at an operand path inside it.
 
     name is a tag name or an operand path:
     - "message_tag": full tag detail with value_tree.
@@ -208,7 +208,7 @@ def get_tag(
       a note explains it.
     - "a_commented_dint.0": a single bit, with its comment as description.
     - "Local:2:I.Pt00.Data": module I/O tags, by their global name.
-    - "\\MainProgram.tag": an explicit program prefix.
+    - "\MainProgram.tag": an explicit program prefix.
 
     Without a sub-path, the result has the tag detail fields (value_tree and
     related metadata). With a sub-path, the result has: tag (summary of the

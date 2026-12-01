@@ -21,7 +21,10 @@ RESULTS = HERE / "results"
 WS = "C:/Users/zwood/ldsdk"
 
 VERSIONS = (37, 38)
-VMS = ("blank", "example", "chain")
+VMS = ("blank", "example", "chain", "graphical")
+
+#: Chain runs open their own case's output: vm -> case id (golden = <id>.L5X).
+CHAIN_RUNS = {"chain": "chain_final", "graphical": "graphical_chain"}
 
 _BASE_FILES = {
     (37, "blank"): "base/blank.ACD",
@@ -52,16 +55,18 @@ def run_name(version: int, vm: str) -> str:
 
 
 def base_for(version: int, vm: str) -> Any:
-    """The runner's ``base`` value for a (version, vm) run.
+    r"""The runner's ``base`` value for a (version, vm) run.
 
-    - blank / example: an existing ACD under projects\\base.
-    - chain v37: the chain's generated L5X, opened directly.
-    - chain v38: a copy of the v37 chain's saved ACD, converted to v38.
+    - blank / example: an existing ACD under projects\base.
+    - chain / graphical v37: the chain's generated L5X, opened directly.
+    - chain / graphical v38: a copy of the v37 chain's saved ACD, converted
+      to v38.
     """
-    if vm == "chain":
+    if vm in CHAIN_RUNS:
+        case_id = CHAIN_RUNS[vm]
         if version == 37:
-            return f"{WS}/projects/{run_name(37, 'chain')}/chain_final.L5X"
-        src = f"{WS}/out/{run_name(37, 'chain')}/chain_final_v37.ACD"
+            return f"{WS}/projects/{run_name(37, vm)}/{case_id}.L5X"
+        src = f"{WS}/out/{run_name(37, vm)}/{case_id}_v37.ACD"
         return {"convert": {"path": src, "rev": 38, "copy": True}}
     return f"{WS}/projects/{_BASE_FILES[(version, vm)]}"
 

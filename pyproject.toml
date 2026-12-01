@@ -1,26 +1,32 @@
 [project]
 name = "l5x-mcp"
-version = "0.3.1"
-description = "A simple L5X interface for LLMs"
+version = "0.4.0"
+description = "An MCP server for interacting with L5X files"
 readme = "README.md"
-authors = [
-    { name = "Zac Wood", email = "zwood@a-i-corp.com" }
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["mcp", "l5x", "studio 5000", "logix", "plc", "rockwell"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development",
 ]
 requires-python = ">=3.12"
 dependencies = [
     "mcp[cli]>=2.3.0",
-    "py-l5x>=0.5.1",
+    "py-l5x>=0.5.3",
 ]
+
+[project.urls]
+Repository = "https://github.com/zwood16/l5x-mcp"
+Issues = "https://github.com/zwood16/l5x-mcp/issues"
 
 [project.scripts]
 l5x-mcp = "l5x_mcp:main"
 
 [build-system]
-requires = ["uv_build>=0.12.14,<0.13.0"]
+requires = ["uv_build>=0.13.8,<0.14.0"]
 build-backend = "uv_build"
-
-[tool.uv.sources]
-py-l5x = { url = "https://github.com/zwood16/py_l5x/releases/download/v0.5.1/py_l5x-0.5.1-py3-none-any.whl" }
 
 [tool.ruff]
 line-length = 88
@@ -34,7 +40,16 @@ select = [
     "UP",  # pyupgrade (suggests modern syntax upgrades)
     "B",   # flake8-bugbear (catches common bugs and gotchas)
     "SIM", # flake8-simplify (suggests cleaner, more elegant code)
+    "D",   # pydocstyle (docstrings, for generated API docs)
+    "ANN", # flake8-annotations (type hints)
 ]
+ignore = ["ANN401"]  # Any is legitimate for py_l5x objects
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN"]
 
 [dependency-groups]
 dev = [
