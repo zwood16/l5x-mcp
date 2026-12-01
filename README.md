@@ -1,6 +1,6 @@
 # L5X MCP
 
-`l5x-mcp` is a Python MCP server that gives a coding agent (Claude Code, VS Code Chat, etc.) structured access to Rockwell Studio 5000 Logix Designer projects exported as `.L5X` files. The agent can explore tasks, programs, routines, tags, UDTs, AOIs and I/O modules, read logic and find cross-references without reading the large raw XML.
+`l5x-mcp` is a Python MCP server that gives a coding agent (Claude Code, VS Code Chat, etc.) structured access to Rockwell Studio 5000 Logix Designer projects exported as `.L5X` files. The agent can explore tasks, programs, routines, tags, UDTs, AOIs and I/O modules, read logic, and find cross-references without reading the large raw XML files.
 
 It can also edit projects and create Import Component files (UDTs, AOIs, programs, routines, rungs, tags). Edits never modify the source project: every change is written to a new `.L5X` file that you open or import in Studio 5000.
 
@@ -10,12 +10,6 @@ Routines in all four languages are supported: ladder (RLL), structured text (ST)
 > Generated files are verified by importing and building them in Studio 5000 Logix Designer v37 and v38. Logic itself is not checked by the tools; open the result in Studio 5000 to verify it.
 >
 > This project is not affiliated with Rockwell Automation in any way.
-
-**Related projects**
-
-- [logix-help-mcp](https://github.com/zwood16/logix-help-mcp): lets the agent search and read the Studio 5000 Logix Designer help.
-- [py_l5x](https://github.com/zwood16/py_l5x): the Python L5X parser this server is built on.
-- [ACD Auto Export](https://github.com/zwood16/acd-auto-export): exports your open Studio 5000 project (`.ACD`) to `.L5X` every time you save, so the agent always sees the latest version.
 
 ## Quick Start
 
@@ -156,8 +150,3 @@ uv run ruff format
 
 The tests never need Windows or Rockwell software. Generated files are compared byte-for-byte with golden files that were imported and built in Studio 5000 through the Logix Designer SDK; see [tools/sdk/README.md](tools/sdk/README.md) to re-run that verification after changing generated output.
 
-### Releasing
-
-1. Bump `version` in `pyproject.toml` and commit.
-2. Optionally, run the **Publish to TestPyPI** workflow from the Actions tab (use a version that hasn't been uploaded there yet, e.g. `0.4.0.dev1`).
-3. Tag the commit `vX.Y.Z`, push the tag and create a GitHub Release from it. The **Publish to PyPI** workflow checks that the tag matches the version, runs the lint and tests, and publishes.
