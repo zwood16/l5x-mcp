@@ -15,7 +15,7 @@ import shutil
 from pathlib import Path
 
 import pytest
-from golden_cases import CASES, FIXTURES_DIR, GOLDEN_DIR, SOURCE, run_case
+from golden_cases import CASES, FIXTURES_DIR, GOLDEN_DIR, run_case
 
 from l5x_mcp.registry import ProjectRegistry
 
@@ -27,16 +27,11 @@ def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-@pytest.fixture
-def root(tmp_path: Path) -> Path:
-    """A fresh root holding a copy of the source fixture; outputs land here."""
-    shutil.copy(FIXTURES_DIR / SOURCE, tmp_path / SOURCE)
-    return tmp_path
-
-
 @pytest.mark.parametrize("case", CASES, ids=[c.id for c in CASES])
-def test_regenerated_bytes_match_golden(case, root):
-    out = run_case(ProjectRegistry(root), case)
+def test_regenerated_bytes_match_golden(case, tmp_path):
+    # A fresh root holding a copy of the case's source fixture; outputs land here.
+    shutil.copy(FIXTURES_DIR / case.source, tmp_path / case.source)
+    out = run_case(ProjectRegistry(tmp_path), case)
     golden = GOLDEN_DIR / case.golden
     assert golden.exists(), f"missing golden {golden}; run the harness and promote"
     assert out.read_bytes() == golden.read_bytes()

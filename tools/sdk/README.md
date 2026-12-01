@@ -24,7 +24,7 @@ under `tests/` imports from `tools/`.
 
 ```bash
 uv run python tools/sdk/gen.py                 # cases -> run folders (+ determinism check)
-for r in run37_blank run37_example run37_chain run38_blank run38_example run38_chain; do
+for r in run37_blank run37_example run37_chain run37_graphical run38_blank run38_example run38_chain run38_graphical; do
   tools/sdk/go.sh tools/sdk/$r                 # run on the VM (~30 s each, chain may take longer)
 done
 uv run python tools/sdk/check.py               # PASS/FAIL per case and version
@@ -34,7 +34,7 @@ uv run pytest -q tests/test_golden.py
 ```
 
 Order matters for one reason: `run38_chain` converts the ACD that `run37_chain` saves on the
-VM, so run the v37 chain first. The `run38_*` folders import the same files as the v37 folders.
+VM (and `run38_graphical` the one `run37_graphical` saves), so run the v37 chains first. The `run38_*` folders import the same files as the v37 folders.
 
 ## What a case passes
 
@@ -49,7 +49,9 @@ On each version, a case passes when all of these hold:
 4. **Every key our file has is in Studio's export with the same value**: controller and
    program tags with their values, operand comments, UDT members, AOI parameters and local
    tags, rungs and their comments, ST lines, routine types, programs and their main routine,
-   tasks and their scheduled programs. Studio may add keys we did not write; those are ignored.
+   tasks and their scheduled programs, FBD/SFC diagrams (py_l5x's text rendering, with element
+   IDs dropped and wires/links sorted, because Studio renumbers IDs into document order on
+   import). Studio may add keys we did not write; those are ignored.
    Dict values compare on the keys we wrote, lists must match length and content.
    A tag with no `<Data>` in our file is not compared by value (Studio fills in type defaults).
 

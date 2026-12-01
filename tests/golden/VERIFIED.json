@@ -8,7 +8,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_data_type.L5X": {
@@ -18,7 +18,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_aoi.L5X": {
@@ -28,7 +28,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_aoi_udt.L5X": {
@@ -38,7 +38,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_program.L5X": {
@@ -48,7 +48,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_tags.L5X": {
@@ -58,7 +58,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_routine.L5X": {
@@ -68,7 +68,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_rungs.L5X": {
@@ -78,7 +78,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_routine_tags.L5X": {
@@ -88,7 +88,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_rungs_tags.L5X": {
@@ -98,7 +98,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_tags_program.L5X": {
@@ -108,7 +108,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_tags_protected.L5X": {
@@ -118,7 +118,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "comp_routine_protected_tags.L5X": {
@@ -128,7 +128,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_data_type.L5X": {
@@ -138,7 +138,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_aoi.L5X": {
@@ -148,7 +148,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_program.L5X": {
@@ -158,7 +158,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_tags.L5X": {
@@ -168,7 +168,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_routine.L5X": {
@@ -178,7 +178,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_rungs.L5X": {
@@ -188,7 +188,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_routine_protected.L5X": {
@@ -198,7 +198,7 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
       "build": "ok"
     },
     "exp_program_protected.L5X": {
@@ -208,7 +208,47 @@
         "37": "37.00",
         "38": "38.02"
       },
-      "verified": "2026-11-23",
+      "verified": "2026-11-30",
+      "build": "ok"
+    },
+    "graphical_chain.L5X": {
+      "case": "graphical_chain",
+      "sha256": "734cb16e3bb3616fcbf29931194f37ae66812f774935776e7b3e5f434f53415c",
+      "logix": {
+        "37": "37.00",
+        "38": "38.02"
+      },
+      "verified": "2026-11-30",
+      "build": "ok"
+    },
+    "comp_fbd_sfc_program.L5X": {
+      "case": "comp_fbd_sfc_program",
+      "sha256": "71cf17f95291bf15b10fdb0aba660ee29d155a173580c45d02aeb10721688f32",
+      "logix": {
+        "37": "37.00",
+        "38": "38.02"
+      },
+      "verified": "2026-11-30",
+      "build": "ok"
+    },
+    "exp_fbd_program.L5X": {
+      "case": "exp_fbd_program",
+      "sha256": "1f1d1ddc939c4f22e268d8f589557339372d44e1bc31c28009c2e86d14394574",
+      "logix": {
+        "37": "37.00",
+        "38": "38.02"
+      },
+      "verified": "2026-11-30",
+      "build": "ok"
+    },
+    "exp_fbd_aoi_program.L5X": {
+      "case": "exp_fbd_aoi_program",
+      "sha256": "3f4508d8e0bdd925406cdf95bcfcae5a9d4164795ecbfdcec69c50c983622002",
+      "logix": {
+        "37": "37.00",
+        "38": "38.02"
+      },
+      "verified": "2026-11-30",
       "build": "ok"
     }
   }

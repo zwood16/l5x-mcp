@@ -172,6 +172,43 @@ def owner(key: str) -> str:
     return "prog"
 
 
+_ELEMENT_ID = re.compile(r"^(\s*[A-Za-z]+) \d+:")
+_REF_ID = re.compile(r"(Branch|Leg)#\d+")
+
+
+def _diagram(text: str) -> list[str]:
+    """Normalise an FBD/SFC text rendering for comparison with Studio's export.
+
+    Studio renumbers element IDs into document order on import and may list
+    wires and links in another order, so IDs are dropped and the lines of
+    each Wires / Links section are sorted. Element content, ST and the
+    connections themselves must still match.
+
+    Args:
+        text: ``Routine.as_text()`` of an FBD or SFC routine.
+
+    Returns:
+        The normalised lines.
+    """
+    out: list[str] = []
+    section: list[str] = []
+    sorting = False
+    for raw in text.splitlines():
+        line = _REF_ID.sub(r"\1#", _ELEMENT_ID.sub(r"\1:", raw))
+        is_title = not line.startswith(" ")
+        if is_title and sorting:
+            out += sorted(section)
+            section = []
+        if is_title:
+            sorting = line in ("Wires", "Links")
+            out.append(line)
+        elif sorting:
+            section.append(line)
+        else:
+            out.append(line)
+    return out + sorted(section)
+
+
 def _routines(out: dict[str, Any], prefix: str, routines: Any) -> None:
     for routine in routines.values():
         key = f"{prefix}/{routine.name}"
@@ -186,6 +223,9 @@ def _routines(out: dict[str, Any], prefix: str, routines: Any) -> None:
             out[f"rung:{key}/{number}"] = [_text(rung.text), _text(rung.comment)]
         if st:
             out[f"st:{key}"] = st
+        # FBD/SFC: compare py_l5x's text rendering (elements, wires/links, ST).
+        if routine.fbd is not None or routine.sfc is not None:
+            out[f"diagram:{key}"] = _diagram(routine.as_text())
 
 
 def summarize(path: Path) -> dict[str, Any]:

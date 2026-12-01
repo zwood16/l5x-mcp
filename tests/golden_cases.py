@@ -33,6 +33,7 @@ from l5x_mcp.tools.definitions import (
     add_aoi,
     add_data_type,
     add_program,
+    get_spec,
     remove_aoi,
     remove_data_type,
     remove_program,
@@ -52,6 +53,7 @@ from l5x_mcp.tools.edit_logic import (
     remove_rungs,
     rename_routine,
     replace_rung,
+    set_routine_content,
     set_st_lines,
 )
 from l5x_mcp.tools.edit_tags import (
@@ -68,6 +70,8 @@ FIXTURES_DIR = TESTS_DIR / "fixtures"
 #: .L5X files that a recursive discovery finds under fixtures/.
 GOLDEN_DIR = TESTS_DIR / "golden"
 SOURCE = "example.L5X"
+#: The newer py_l5x example project, with FBD and SFC routines.
+GRAPHICAL_SOURCE = "graphical_example.L5X"
 
 ToolFn = Callable[..., dict[str, Any]]
 
@@ -101,6 +105,8 @@ class Case:
             import of the controller file) or ``"import_rungs"``.
         rungs_target: (program, routine) for ``import_rungs``.
         build_skip: Why the harness does not build this case (empty = it builds).
+        source: Fixture copied into the root: the chain's first ``path`` and
+            the file component steps name in ``path`` / ``context_path``.
     """
 
     id: str
@@ -111,20 +117,21 @@ class Case:
     import_op: str = "import"
     rungs_target: tuple[str, str] | None = None
     build_skip: str = ""
+    source: str = SOURCE
 
 
 def run_case(registry: ProjectRegistry, case: Case) -> Path:
     """Run a case under ``registry.root`` and return the golden candidate's path.
 
     Args:
-        registry: Registry whose root holds a copy of ``SOURCE`` and receives
+        registry: Registry whose root holds a copy of ``case.source`` and receives
             every output (outputs go to ``out/`` and ``work/``).
         case: The case to run.
 
     Returns:
         The absolute path of the final file, ``<root>/out/<golden>``.
     """
-    source = SOURCE
+    source = case.source
     last = len(case.steps) - 1
     for number, step in enumerate(case.steps):
         kwargs = copy.deepcopy(step.kwargs)
@@ -829,6 +836,199 @@ EXP_PROGRAM_PROTECTED = Case(
 )
 
 
+# ----------------------------------------------------------------------
+# FBD and SFC routines (source: graphical_example.L5X)
+# ----------------------------------------------------------------------
+
+
+def _graphical_spec(kind: str, name: str, program: str | None = None) -> Any:
+    """Return the spec of an object in GRAPHICAL_SOURCE, as get_spec gives it.
+
+    Args:
+        kind: The get_spec kind.
+        name: Object name.
+        program: Program of a routine.
+
+    Returns:
+        The spec, ready for the matching replace tool.
+    """
+    registry = ProjectRegistry(FIXTURES_DIR)
+    return get_spec(
+        registry,
+        kind=kind,
+        name=name,
+        program=program,
+        include_values=False,
+        max_chars=100000,
+        path=GRAPHICAL_SOURCE,
+    )["spec"]
+
+
+#: A small diagram: GfIn + GfIn -> ADD (GfAdd) -> GfOut.
+GF_FBD = "\n".join(
+    [
+        '<FBDContent SheetSize="Tabloid - 11 x 17 in" SheetOrientation="Landscape">',
+        '<Sheet Number="1">',
+        "<Description>",
+        "<![CDATA[Doubles GfIn]]>",
+        "</Description>",
+        '<IRef ID="0" X="100" Y="100" Operand="GfIn" HideDesc="false"/>',
+        '<Block Type="ADD" ID="1" X="300" Y="100" Operand="GfAdd" '
+        'VisiblePins="SourceA SourceB Dest" HideDesc="false"/>',
+        '<ORef ID="2" X="520" Y="100" Operand="GfOut" HideDesc="false"/>',
+        '<Wire FromID="0" ToID="1" ToParam="SourceA"/>',
+        '<Wire FromID="0" ToID="1" ToParam="SourceB"/>',
+        '<Wire FromID="1" FromParam="Dest" ToID="2"/>',
+        "</Sheet>",
+        "</FBDContent>",
+    ]
+)
+
+GF_FBD_TAGS: list[dict[str, Any]] = [
+    {"name": "GfIn", "data_type": "REAL", "value": 1.5},
+    {"name": "GfOut", "data_type": "REAL"},
+    {"name": "GfAdd", "data_type": "FBD_MATH"},
+]
+
+
+def _sfc_step(id_: int, y: int, operand: str, initial: bool, action: str) -> str:
+    return (
+        f'<Step ID="{id_}" X="200" Y="{y}" Operand="{operand}" HideDesc="false" '
+        f'DescX="255" DescY="{y - 15}" DescWidth="0" '
+        f'InitialStep="{str(initial).lower()}" PresetUsesExpr="false" '
+        'LimitHighUsesExpr="false" LimitLowUsesExpr="false" ShowActions="true">\n'
+        f"{action}</Step>"
+    )
+
+
+def _sfc_transition(id_: int, y: int, operand: str, condition: str) -> str:
+    return (
+        f'<Transition ID="{id_}" X="200" Y="{y}" Operand="{operand}" '
+        f'HideDesc="false" DescX="235" DescY="{y - 15}" DescWidth="0">\n'
+        '<Condition>\n<STContent>\n<Line Number="0">\n'
+        f"<![CDATA[{condition}]]>\n"
+        "</Line>\n</STContent>\n</Condition>\n</Transition>"
+    )
+
+
+#: A two-step loop: GsIdle -(GsGo)-> GsRun (counts) -(NOT GsGo)-> GsIdle.
+GS_SFC = "\n".join(
+    [
+        '<SFCContent SheetSize="Letter - 8.5 x 11 in" SheetOrientation="Landscape" '
+        'StepName="Step" TransitionName="Tran" ActionName="Action" StopName="Stop">',
+        _sfc_step(0, 100, "GsIdle", True, ""),
+        _sfc_step(
+            1,
+            400,
+            "GsRun",
+            False,
+            '<Action ID="2" Operand="GsCountAct" Qualifier="PulseRisingEdge" '
+            'IsBoolean="false" PresetUsesExpr="false">\n<Body>\n<STContent>\n'
+            '<Line Number="0">\n<![CDATA[GsCount := GsCount + 1;]]>\n</Line>\n'
+            "</STContent>\n</Body>\n</Action>\n",
+        ),
+        _sfc_transition(3, 250, "GsTran0", "GsGo"),
+        _sfc_transition(4, 550, "GsTran1", "NOT GsGo"),
+        '<DirectedLink FromID="0" ToID="3" Show="true"/>',
+        '<DirectedLink FromID="3" ToID="1" Show="true"/>',
+        '<DirectedLink FromID="1" ToID="4" Show="true"/>',
+        '<DirectedLink FromID="4" ToID="0" Show="false"/>',
+        "</SFCContent>",
+    ]
+)
+
+GS_SFC_TAGS: list[dict[str, Any]] = [
+    {"name": "GsIdle", "data_type": "SFC_STEP"},
+    {"name": "GsRun", "data_type": "SFC_STEP"},
+    {"name": "GsCountAct", "data_type": "SFC_ACTION"},
+    {"name": "GsTran0", "data_type": "BOOL"},
+    {"name": "GsTran1", "data_type": "BOOL"},
+    {"name": "GsGo", "data_type": "BOOL"},
+    {"name": "GsCount", "data_type": "DINT"},
+]
+
+#: SimpleMotion with one transition condition changed (Tran_003: timer.DN).
+SIMPLE_MOTION_EDITED = _graphical_spec("routine", "SimpleMotion", "SFC_GearChange")[
+    "content"
+].replace("<![CDATA[timer.DN]]>", "<![CDATA[timer.DN AND NOT input_0]]>")
+
+GRAPHICAL_CHAIN = Case(
+    id="graphical_chain",
+    golden="graphical_chain.L5X",
+    vm="graphical",
+    chain=True,
+    source=GRAPHICAL_SOURCE,
+    steps=(
+        # get_spec -> replace round trips of FBD/SFC programs and an FBD AOI.
+        S(replace_program, spec=_graphical_spec("program", "ProcessSimulation")),
+        S(replace_program, spec=_graphical_spec("program", "Recipe_Ops")),
+        S(replace_aoi, spec=_graphical_spec("aoi", "LoopSimulation")),
+        S(
+            set_routine_content,
+            program="SFC_GearChange",
+            routine="SimpleMotion",
+            content=SIMPLE_MOTION_EDITED,
+        ),
+        S(add_tags, tags=GF_FBD_TAGS, scope="TankLevel"),
+        S(
+            add_routine,
+            program="TankLevel",
+            name="Doubler",
+            type="FBD",
+            description="New FBD routine",
+            content=GF_FBD,
+        ),
+        S(add_tags, tags=GS_SFC_TAGS, scope="TankLevel"),
+        S(add_routine, program="TankLevel", name="Cycle", type="SFC", content=GS_SFC),
+    ),
+)
+
+COMP_FBD_SFC_PROGRAM = Case(
+    id="comp_fbd_sfc_program",
+    golden="comp_fbd_sfc_program.L5X",
+    vm="blank",
+    steps=(
+        S(
+            create_program_file,
+            spec={
+                "name": "GraphProg",
+                "tags": GF_FBD_TAGS + GS_SFC_TAGS,
+                "routines": [
+                    {"name": "Main", "type": "FBD", "content": GF_FBD},
+                    {"name": "Cycle", "type": "SFC", "content": GS_SFC},
+                ],
+                "main_routine": "Main",
+            },
+        ),
+    ),
+)
+
+EXP_FBD_PROGRAM = Case(
+    id="exp_fbd_program",
+    golden="exp_fbd_program.L5X",
+    vm="blank",
+    source=GRAPHICAL_SOURCE,
+    steps=(
+        S(
+            export_component,
+            kind="program",
+            names=["ProcessSimulation"],
+            path=GRAPHICAL_SOURCE,
+        ),
+    ),
+)
+
+EXP_FBD_AOI_PROGRAM = Case(
+    id="exp_fbd_aoi_program",
+    golden="exp_fbd_aoi_program.L5X",
+    vm="blank",
+    source=GRAPHICAL_SOURCE,
+    steps=(
+        S(export_component, kind="program", names=["TankLevel"], path=GRAPHICAL_SOURCE),
+    ),
+)
+
+
 CASES: tuple[Case, ...] = (
     CHAIN_FINAL,
     COMP_DATA_TYPE,
@@ -851,4 +1051,8 @@ CASES: tuple[Case, ...] = (
     EXP_RUNGS,
     EXP_ROUTINE_PROTECTED,
     EXP_PROGRAM_PROTECTED,
+    GRAPHICAL_CHAIN,
+    COMP_FBD_SFC_PROGRAM,
+    EXP_FBD_PROGRAM,
+    EXP_FBD_AOI_PROGRAM,
 )
