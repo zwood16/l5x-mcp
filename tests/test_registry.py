@@ -84,6 +84,7 @@ class TestProjectRegistry:
         names = {p.name for p in discovered}
         assert names == {
             "example.L5X",
+            "graphical_example.L5X",
             "simple_example.L5X",
             "Debounce_AOI.L5X",
             "MainProgram_Program.L5X",
