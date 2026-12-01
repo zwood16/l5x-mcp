@@ -3,17 +3,29 @@ name = "l5x-mcp"
 version = "0.4.0"
 description = "An MCP server for interacting with L5X files"
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+keywords = ["mcp", "l5x", "studio 5000", "logix", "plc", "rockwell"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Software Development",
+]
 requires-python = ">=3.12"
 dependencies = [
     "mcp[cli]>=2.3.0",
     "py-l5x>=0.5.3",
 ]
 
+[project.urls]
+Repository = "https://github.com/zwood16/l5x-mcp"
+Issues = "https://github.com/zwood16/l5x-mcp/issues"
+
 [project.scripts]
 l5x-mcp = "l5x_mcp:main"
 
 [build-system]
-requires = ["uv_build>=0.12.14,<0.13.0"]
+requires = ["uv_build>=0.13.8,<0.14.0"]
 build-backend = "uv_build"
 
 [tool.ruff]

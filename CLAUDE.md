@@ -47,3 +47,7 @@ uv run l5x-mcp --root tests/fixtures      # run the server manually (add --read-
 ## Launch-directory gotcha
 
 The server root is `--root` > `L5X_MCP_ROOT` > cwd. Client configs should use `uv run --project <repo> --no-sync l5x-mcp`, not `uv --directory`, which changes cwd to the server repo. `--root` rejects unexpanded `${...}` variables by design.
+
+## Releases
+
+`.github/workflows/pypi-publish.yml` publishes to PyPI (trusted publishing, environment `pypi`) when a GitHub Release is published; it fails if the tag (`vX.Y.Z`) doesn't match the `pyproject.toml` version, and runs `ruff check .` and `pytest` first. `testpypi-publish.yml` is a manual (`workflow_dispatch`) upload to TestPyPI (environment `testpypi`). The README is the PyPI page and is written for users installing the server; keep implementation details here or in `tools/sdk/README.md`.
