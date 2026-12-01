@@ -187,7 +187,14 @@ _WRITE = ToolAnnotations(
 
 
 def _compact_json(result: Any) -> str:
-    """Serialize a tool result as single-line JSON (no indentation or spaces)."""
+    """Serialize a tool result as single-line JSON (no indentation or spaces).
+
+    Args:
+        result: The JSON-serializable tool result.
+
+    Returns:
+        The compact JSON text.
+    """
     return json.dumps(result, separators=(",", ":"), ensure_ascii=False)
 
 
@@ -202,6 +209,18 @@ def bind_registry(
     The wrapper returns one compact JSON text block. With ``structured_output`` it
     also sets ``structured_content`` to the result dict, which matches the output
     schema derived from the dict return annotation.
+
+    Args:
+        fn: Tool function whose first parameter is ``registry``.
+        registry: Registry bound to that parameter.
+        structured_output: Also return ``structured_content`` and keep the
+            function's return annotation as the output schema.
+
+    Returns:
+        The wrapper, with ``registry`` removed from signature and docstring.
+
+    Raises:
+        TypeError: When `fn` does not take ``registry`` as its first parameter.
     """
     hints = get_type_hints(fn)
     sig = inspect.signature(fn)
@@ -235,7 +254,14 @@ def bind_registry(
 
 
 def _strip_registry_doc(doc: str) -> str:
-    """Drop the internal ``registry`` argument from an LLM-facing docstring."""
+    """Drop the internal ``registry`` argument from an LLM-facing docstring.
+
+    Args:
+        doc: The docstring text.
+
+    Returns:
+        The docstring without the ``registry:`` entry and its continuation lines.
+    """
     lines = doc.splitlines()
     out: list[str] = []
     skipping = False
@@ -267,6 +293,14 @@ def create_server(
 
     Write tools (``WRITE_TOOLS``) are registered unless ``read_only=True``, in
     which case only the read tools (``TOOLS``) are exposed.
+
+    Args:
+        registry: Project registry; a default one (cwd/env root) when None.
+        structured_output: Advertise output schemas and return structured content.
+        read_only: Register only the read tools.
+
+    Returns:
+        The configured MCP server.
     """
     registry = registry or ProjectRegistry()
     if read_only:

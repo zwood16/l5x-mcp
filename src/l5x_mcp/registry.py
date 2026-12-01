@@ -81,7 +81,15 @@ def lookup[T](collection: Mapping[str, T], name: str, kind: str) -> T:
 
 
 def protected_aoi_name(project: Any, name: str) -> str | None:
-    """Return the canonical name of the source-protected AOI *name*, if any."""
+    """Return the canonical name of the source-protected AOI *name*, if any.
+
+    Args:
+        project: The py_l5x project.
+        name: AOI name (case-insensitive).
+
+    Returns:
+        The canonical name, or None when no protected AOI matches.
+    """
     lowered = name.lower()
     for key in project.protected_aois:
         if key.lower() == lowered:

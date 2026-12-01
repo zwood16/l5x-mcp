@@ -50,7 +50,14 @@ VALUES_NOTE = "values are the offline snapshot saved in the export, not live dat
 
 
 def _diagram_counts(routine: Routine) -> dict[str, int]:
-    """Return sheet_count (FBD) or step_count/transition_count (SFC)."""
+    """Return sheet_count (FBD) or step_count/transition_count (SFC).
+
+    Args:
+        routine: The routine to size.
+
+    Returns:
+        The counts, or ``{}`` for a routine with no diagram.
+    """
     if routine.fbd is not None:
         return {"sheet_count": len(routine.fbd.sheets)}
     if routine.sfc is not None:
@@ -84,7 +91,14 @@ def _routine_type(routine: Routine) -> str:
 
 
 def protected_routine_entries(program: Any) -> list[dict[str, Any]]:
-    """List the source-protected routines of a program, flagged and compact."""
+    """List the source-protected routines of a program, flagged and compact.
+
+    Args:
+        program: The py_l5x program.
+
+    Returns:
+        One ``{name, type, protected}`` entry per protected routine.
+    """
     return [
         compact({"name": r.name, "type": r.type_, "protected": True})
         for r in program.protected_routines.values()
@@ -94,7 +108,17 @@ def protected_routine_entries(program: Any) -> list[dict[str, Any]]:
 def _protected_routine_name(
     project: Project, container_kind: str, container_name: str, routine: str
 ) -> str | None:
-    """Return the canonical name if *routine* is a protected routine, else None."""
+    """Return the canonical name if *routine* is a protected routine, else None.
+
+    Args:
+        project: The loaded project.
+        container_kind: "program" or "aoi"; only programs have protected routines.
+        container_name: Canonical name of the container.
+        routine: Routine name as given (case-insensitive).
+
+    Returns:
+        The protected routine's canonical name, or None.
+    """
     if container_kind != "program":
         return None
     prog = project.programs[container_name]
@@ -807,7 +831,15 @@ def _budgeted_items(
 def _rll_operands(
     resolver: OperandResolver | None, text: str | None
 ) -> tuple[dict[str, dict[str, Any]] | None, bool]:
-    """Return (operands, unparsed) for one rung; (None, False) if not wanted."""
+    """Return (operands, unparsed) for one rung; (None, False) if not wanted.
+
+    Args:
+        resolver: Operand resolver, or None when operands are not wanted.
+        text: The rung text.
+
+    Returns:
+        The operand map (or None) and whether the rung text could not be parsed.
+    """
     if resolver is None:
         return None, False
     try:
@@ -819,7 +851,15 @@ def _rll_operands(
 def _st_operands(
     resolver: OperandResolver | None, code: str
 ) -> tuple[dict[str, dict[str, Any]] | None, bool]:
-    """Return (operands, unparsed) for one comment-stripped ST line."""
+    """Return (operands, unparsed) for one comment-stripped ST line.
+
+    Args:
+        resolver: Operand resolver, or None when operands are not wanted.
+        code: The ST line with comments removed.
+
+    Returns:
+        The operand map (or None) and whether the line could not be parsed.
+    """
     if resolver is None:
         return None, False
     try:
@@ -835,7 +875,18 @@ def _rung_candidates(
     end: int | None,
     resolver: OperandResolver | None,
 ) -> Iterator[_Candidate]:
-    """Yield a candidate for each RLL rung in range, built lazily."""
+    """Yield a candidate for each RLL rung in range, built lazily.
+
+    Args:
+        rtn: The RLL routine.
+        detail: "full", "logic" or "outline".
+        start: First rung number to include.
+        end: Last rung number to include, or None for no upper bound.
+        resolver: Operand resolver, or None when operands are not wanted.
+
+    Yields:
+        One candidate per rung in range.
+    """
     for rung in rtn.rungs:
         if not _in_range(rung.number, start, end):
             continue
@@ -860,6 +911,16 @@ def _line_candidates(
     Comments are stripped over the whole routine first because block comments
     can span lines. Line numbers keep their original values. Operands are read
     from the comment-stripped code, in every detail mode.
+
+    Args:
+        lines: The routine's ST lines.
+        detail: "full", "logic" or "outline".
+        start: First line number to include.
+        end: Last line number to include, or None for no upper bound.
+        resolver: Operand resolver, or None when operands are not wanted.
+
+    Yields:
+        One candidate per line kept by `detail` in range.
     """
     code_lines = _strip_st_comments_per_line([line.text for line in lines])
     for line, code in zip(lines, code_lines, strict=True):
@@ -895,6 +956,13 @@ def _graphical_known_operands(rtn: Routine, kind: str) -> list[str]:
 
     FBD: ``fbd.operands()``. SFC: ``sfc.operands()`` plus the operands found in
     the routine's embedded ST blocks (comments removed).
+
+    Args:
+        rtn: An FBD or SFC routine.
+        kind: "FBD" or "SFC".
+
+    Returns:
+        De-duplicated operand texts in first-seen order (FBD: as py_l5x gives them).
     """
     if kind == "FBD":
         return list(rtn.fbd.operands())
@@ -910,7 +978,14 @@ def _graphical_known_operands(rtn: Routine, kind: str) -> list[str]:
 
 
 def _operand_pattern(operands: dict[str, dict[str, Any]]) -> re.Pattern[str] | None:
-    """Compile a case-insensitive whole-token matcher for the given operands."""
+    """Compile a case-insensitive whole-token matcher for the given operands.
+
+    Args:
+        operands: Resolved operand map keyed by operand text.
+
+    Returns:
+        The compiled pattern, or None when there are no operands.
+    """
     if not operands:
         return None
     alternatives = "|".join(
@@ -922,7 +997,16 @@ def _operand_pattern(operands: dict[str, dict[str, Any]]) -> re.Pattern[str] | N
 def _graphical_operands(
     resolver: OperandResolver, rtn: Routine, kind: str
 ) -> tuple[dict[str, dict[str, Any]], re.Pattern[str] | None]:
-    """Resolve the routine's known operands; unresolvable ones are dropped."""
+    """Resolve the routine's known operands; unresolvable ones are dropped.
+
+    Args:
+        resolver: Operand resolver for the routine's scope.
+        rtn: An FBD or SFC routine.
+        kind: "FBD" or "SFC".
+
+    Returns:
+        The resolved operand map and a matcher for it (None when empty).
+    """
     resolved: dict[str, dict[str, Any]] = {}
     for op in _graphical_known_operands(rtn, kind):
         entry = resolver.resolve(op)
@@ -945,6 +1029,18 @@ def _graphical_candidates(
     full keeps every line; logic drops the Text section and blank lines;
     outline keeps only header and text lines. Numbers are the 0-based indexes
     into as_text().splitlines().
+
+    Args:
+        lines: The routine's ``as_text()`` lines.
+        sections: The section of each line (see ``graphical_line_sections``).
+        detail: "full", "logic" or "outline".
+        start: First line number to include.
+        end: Last line number to include, or None for no upper bound.
+        operands: Resolved operand map for the routine.
+        pattern: Matcher built from `operands`, or None.
+
+    Yields:
+        One candidate per line kept by `detail` in range.
     """
     by_lower = {op.lower(): op for op in operands}
     for number, (line, section) in enumerate(zip(lines, sections, strict=True)):

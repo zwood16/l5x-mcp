@@ -312,6 +312,7 @@ class Verdict:
 
     @property
     def passed(self) -> bool:
+        """Whether the verification had no problems and no diffs."""
         return not self.problems and not self.diffs
 
 
@@ -393,6 +394,7 @@ def check_case(case: Any, version: int) -> Verdict:
 
 
 def sha256(path: Path) -> str:
+    """Return the hex SHA-256 of a file."""
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
@@ -459,6 +461,7 @@ def promote(verdicts: dict[str, dict[int, Verdict]]) -> None:
 
 
 def main() -> int:
+    """Run the check command line; return the process exit code."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--verbose", action="store_true", help="list SAME keys too")
     ap.add_argument("--log", metavar="CASE", help="print the ImportLog of a case")

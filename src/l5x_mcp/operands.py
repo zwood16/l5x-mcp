@@ -1,4 +1,4 @@
-"""Extract tag operand candidates from ladder (RLL) rung text and ST lines.
+r"""Extract tag operand candidates from ladder (RLL) rung text and ST lines.
 
 This module is pure text processing (no py_l5x objects, no MCP concerns). The
 strings it returns are *candidates*: they are not resolved here. Pass each one
@@ -8,7 +8,7 @@ tag. Candidates may include things that are not tags, such as enum keywords
 resolution must filter those out.
 
 Candidates keep the forms that ``parse_operand`` accepts: an optional
-``\\Prog.`` prefix, ``Ident(:\\w+)*`` base names (``Local:1:I``), ``.member``,
+``\Prog.`` prefix, ``Ident(:\w+)*`` base names (``Local:1:I``), ``.member``,
 ``.bit`` and ``[subscript]`` segments. A subscript with a runtime expression
 keeps the whole token (``b[idx]``) and also yields the operands inside it
 (``idx``).

@@ -35,6 +35,7 @@ import sys
 import time
 import traceback
 from pathlib import Path
+from typing import Any
 
 from logix_designer_sdk import (
     ImportCollisionOptions,
@@ -60,28 +61,34 @@ class Collector(OperationEvent):
     """Collects SDK status/error messages so each step can report its own."""
 
     def __init__(self) -> None:
+        """Start with no collected messages."""
         super().__init__()
         self.msgs: list[str] = []
 
-    def set_progress(self, project_file, value):  # noqa: D102
-        pass
+    def set_progress(self, project_file: Any, value: Any) -> None:
+        """Ignore progress updates."""
 
-    def log_status_message(self, project_file, msg):  # noqa: D102
+    def log_status_message(self, project_file: Any, msg: Any) -> None:
+        """Record a status message."""
         self.msgs.append(f"INFO {msg}")
 
-    def log_error_message(self, project_file, msg):  # noqa: D102
+    def log_error_message(self, project_file: Any, msg: Any) -> None:
+        """Record an error message."""
         self.msgs.append(f"ERROR {msg}")
 
     def take(self) -> list[str]:
+        """Return the collected messages and clear them."""
         out, self.msgs = self.msgs, []
         return out
 
 
 def step(msg: str) -> None:
+    """Print a progress line with the elapsed time."""
     print(f"[{time.perf_counter() - T0:6.1f}s] {msg}", flush=True)
 
 
-async def run_step(p: LogixProject, s: dict, case_dir: Path, out: Path):
+async def run_step(p: LogixProject, s: dict, case_dir: Path, out: Path) -> Any:
+    """Execute one manifest step; return its result (or None)."""
     op = s["op"]
     f = str(case_dir / s["file"]) if "file" in s else None
     if op == "import":
@@ -140,6 +147,7 @@ async def run_step(p: LogixProject, s: dict, case_dir: Path, out: Path):
 
 
 async def main(manifest_path: str) -> None:
+    """Run every step of a manifest and write its results."""
     m = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     out = OUT_ROOT / m["run"]
     out.mkdir(parents=True, exist_ok=True)

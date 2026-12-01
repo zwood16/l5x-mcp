@@ -1,4 +1,6 @@
-"""Generate the Studio 5000 harness runs (Linux). Usage: uv run python tools/sdk/gen.py
+"""Generate the Studio 5000 harness runs (Linux).
+
+Usage: uv run python tools/sdk/gen.py
 
 Runs every case in tests/golden_cases.py through the L5X tools (twice, to prove the
 output is deterministic) and writes one folder per VM run:

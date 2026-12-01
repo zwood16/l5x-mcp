@@ -52,9 +52,9 @@ def run_name(version: int, vm: str) -> str:
 
 
 def base_for(version: int, vm: str) -> Any:
-    """The runner's ``base`` value for a (version, vm) run.
+    r"""The runner's ``base`` value for a (version, vm) run.
 
-    - blank / example: an existing ACD under projects\\base.
+    - blank / example: an existing ACD under projects\base.
     - chain v37: the chain's generated L5X, opened directly.
     - chain v38: a copy of the v37 chain's saved ACD, converted to v38.
     """

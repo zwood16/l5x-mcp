@@ -503,11 +503,11 @@ def rename_program(
     path: str | None = None,
     overwrite: bool = False,
 ) -> dict[str, Any]:
-    """Rename a program (task schedules follow); write to a new file.
+    r"""Rename a program (task schedules follow); write to a new file.
 
-    "\\OldName.tag" references in other programs' logic are NOT updated; the
+    "\OldName.tag" references in other programs' logic are NOT updated; the
     result lists them (references), together with alias tags whose target
-    still uses "\\OldName.".
+    still uses "\OldName.".
 
     Args:
         registry: ProjectRegistry to load from.

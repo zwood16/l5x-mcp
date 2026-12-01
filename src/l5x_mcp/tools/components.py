@@ -507,7 +507,7 @@ def create_tags_file(
     overwrite: bool = False,
     program: str | None = None,
 ) -> dict[str, Any]:
-    """Create an import file for new tags (no project is modified).
+    r"""Create an import file for new tags (no project is modified).
 
     Controller tags by default; pass program to create program tags of that
     program instead.
@@ -515,7 +515,7 @@ def create_tags_file(
     Each spec needs data_type (base tag) or alias_for (alias); value sets the
     initial value. copy_from clones the data (including AOI local-tag values)
     of an existing tag of context_path (program tags of program first, then
-    controller tags; "\\Program.Tag" also works); data_type may then be omitted.
+    controller tags; "\Program.Tag" also works); data_type may then be omitted.
     Tags of source-protected AOI types can take a value.
 
     UDTs/AOIs used by the tags are taken from context_path and included in the

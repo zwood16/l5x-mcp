@@ -111,7 +111,7 @@ def _find_tag_matches(text: str, query: str) -> list[tuple[int, int]]:
 
 
 def _find_instruction_matches(text: str, query: str) -> list[tuple[int, int]]:
-    """Find all instruction calls matching QUERY\\s*\\( pattern.
+    r"""Find all instruction calls matching QUERY\s*\( pattern.
 
     Args:
         text: The text to search in.
@@ -270,6 +270,12 @@ def _fbd_line_sections(lines: list[str]) -> list[str]:
     lines under it (up to the first ``Elements``/``Wires``/``Text`` title).
     Text: the ``Text`` title and the text box lines after it, up to the next
     sheet. Everything else (Elements, Wires and their lines) is body.
+
+    Args:
+        lines: The lines of an FBD routine's ``as_text()`` rendering.
+
+    Returns:
+        One section name per input line.
     """
     sections: list[str] = []
     current = HEADER_SECTION
@@ -290,6 +296,12 @@ def _sfc_line_sections(lines: list[str]) -> list[str]:
     Header: an unindented element line (``Step``, ``Transition``, ``Branch``
     ...). Text: the ``Text`` title and the text box lines after it. Body:
     indented element lines (actions, ST) and the ``Links`` section.
+
+    Args:
+        lines: The lines of an SFC routine's ``as_text()`` rendering.
+
+    Returns:
+        One section name per input line.
     """
     sections: list[str] = []
     in_text = False
@@ -306,7 +318,15 @@ def _sfc_line_sections(lines: list[str]) -> list[str]:
 
 
 def graphical_line_sections(kind: str, lines: list[str]) -> list[str]:
-    """Return the section of each line of a routine's as_text() rendering."""
+    """Return the section of each line of a routine's as_text() rendering.
+
+    Args:
+        kind: The routine language, "FBD" or "SFC".
+        lines: The lines of the routine's ``as_text()`` rendering.
+
+    Returns:
+        One of HEADER_SECTION, BODY_SECTION or TEXT_SECTION per input line.
+    """
     return _fbd_line_sections(lines) if kind == "FBD" else _sfc_line_sections(lines)
 
 
@@ -469,7 +489,7 @@ def find_references(
     limit: int = 200,
     path: str | None = None,
 ) -> dict[str, Any]:
-    """Find references to a tag, instruction, or text in program logic.
+    r"""Find references to a tag, instruction, or text in program logic.
 
     Scans RLL rungs, ST code and FBD/SFC routines across programs (and optionally
     AOIs) to find matches based on the search kind.
@@ -479,7 +499,7 @@ def find_references(
     - Dotted queries like 'Arr.mem' are treated as literals with escaping
     - Case-insensitive (Logix is case-insensitive)
 
-    When kind="instruction", matches instruction calls (INSTR\\s*\\() case-insensitive.
+    When kind="instruction", matches instruction calls (INSTR\s*\() case-insensitive.
 
     For ST routines, kind="tag" and kind="instruction" match against code with
     comments removed (``//``, ``(* *)``, ``/* */``; string literals kept), so
@@ -793,8 +813,16 @@ _INSTRUCTION_RE = re.compile(r"\b([A-Z_][A-Z0-9_]*)\s*\(", re.IGNORECASE)
 
 
 def _fbd_instruction_keys(fbd: Any) -> list[str]:
-    """Return the upper-case instruction name of every FBD block, function and
-    AddOnInstruction block (one entry per occurrence)."""
+    """Return the upper-case instruction name of every FBD element.
+
+    Covers blocks, functions and AddOnInstruction blocks, one entry per occurrence.
+
+    Args:
+        fbd: A py_l5x FBD routine content object.
+
+    Returns:
+        Upper-case instruction names.
+    """
     keys = []
     for sheet in fbd.sheets:
         keys.extend(block.type_.upper() for block in sheet.blocks)

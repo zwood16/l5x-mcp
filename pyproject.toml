@@ -1,11 +1,8 @@
 [project]
 name = "l5x-mcp"
-version = "0.3.1"
-description = "A simple L5X interface for LLMs"
+version = "0.4.0"
+description = "An MCP server for interacting with L5X files"
 readme = "README.md"
-authors = [
-    { name = "Zac Wood", email = "zwood@a-i-corp.com" }
-]
 requires-python = ">=3.12"
 dependencies = [
     "mcp[cli]>=2.3.0",
@@ -31,7 +28,16 @@ select = [
     "UP",  # pyupgrade (suggests modern syntax upgrades)
     "B",   # flake8-bugbear (catches common bugs and gotchas)
     "SIM", # flake8-simplify (suggests cleaner, more elegant code)
+    "D",   # pydocstyle (docstrings, for generated API docs)
+    "ANN", # flake8-annotations (type hints)
 ]
+ignore = ["ANN401"]  # Any is legitimate for py_l5x objects
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D", "ANN"]
 
 [dependency-groups]
 dev = [

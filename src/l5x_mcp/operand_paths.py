@@ -1,9 +1,9 @@
-"""Operand-path parsing and resolution for L5X tags.
+r"""Operand-path parsing and resolution for L5X tags.
 
 This module is pure library code (no MCP or JSON concerns). It maps Logix
 operand text onto py_l5x objects in three steps:
 
-1. :func:`parse_operand` splits text such as ``\\MainProgram.tag.m[1,2].3`` or
+1. :func:`parse_operand` splits text such as ``\MainProgram.tag.m[1,2].3`` or
    ``Local:1:I.Pt00.Data`` into a program prefix, a base tag name and segments.
 2. :func:`walk` follows segments through structures, arrays, strings and
    integer bits, validating each step and returning the canonical path.
@@ -72,10 +72,10 @@ _BIT = re.compile(r"\d+")
 
 @dataclass
 class ParsedOperand:
-    """The syntactic parts of an operand path.
+    r"""The syntactic parts of an operand path.
 
     Attributes:
-        program: Program named by a leading ``\\Prog.`` prefix, else ``None``.
+        program: Program named by a leading ``\Prog.`` prefix, else ``None``.
         base: Base tag name, e.g. ``"a_udt"`` or ``"Local:1:I"``.
         segments: Member, subscript and bit segments after the base.
     """
@@ -87,7 +87,7 @@ class ParsedOperand:
 
 @dataclass
 class Resolved:
-    """The result of resolving an operand to a py_l5x object.
+    r"""The result of resolving an operand to a py_l5x object.
 
     Attributes:
         tag: The base object: a controller/program ``Tag``, a
@@ -98,7 +98,7 @@ class Resolved:
             tree (alias, message, plain AOI parameter, ...). With no segments
             this is the base's own value tree.
         path: Canonical operand string (base name with correct case, plus the
-            walked segments). Excludes the ``\\Prog.`` prefix.
+            walked segments). Excludes the ``\Prog.`` prefix.
         segments: All parsed segments of the operand.
         segments_remaining: Segments that could not be walked because the base
             has no value tree. Empty when the walk completed.
@@ -172,14 +172,14 @@ def format_segments(segments: Iterable[Segment]) -> str:
 
 
 def parse_operand(text: str) -> ParsedOperand:
-    """Parse operand text into program prefix, base name and segments.
+    r"""Parse operand text into program prefix, base name and segments.
 
     The base name runs up to the first ``.`` or ``[``. Module I/O base names
     keep their ``:`` separated parts, so ``Local:1:I.Pt00.Data`` has base
     ``Local:1:I``.
 
     Examples:
-        ``\\MainProgram.tag.m[1,2].3`` gives program ``MainProgram``, base
+        ``\MainProgram.tag.m[1,2].3`` gives program ``MainProgram``, base
         ``tag``, segments ``["m", (1, 2), 3]``. ``arr[idx]`` gives segment
         ``("idx",)``, a runtime index.
 
@@ -605,6 +605,7 @@ def _follow_alias(
     own_path = key + format_segments(segments)
 
     def unresolved(message: str) -> Resolved:
+        """Build an unresolved `Resolved` for the alias, carrying `message`."""
         return Resolved(
             tag=tag,
             scope=scope_name,
@@ -668,9 +669,9 @@ def _locate_alias_target(
     parsed: ParsedOperand,
     origin_scope: str,
 ) -> tuple[str, str, Any]:
-    """Locate the base of an alias's ``AliasFor`` target.
+    r"""Locate the base of an alias's ``AliasFor`` target.
 
-    Rules, in order: an explicit ``\\Prog.`` prefix selects that program. A
+    Rules, in order: an explicit ``\Prog.`` prefix selects that program. A
     module I/O name (contains ``:``) selects module I/O. Otherwise the origin
     program (when the alias is program-scoped) is searched, then controller
     tags.
@@ -734,12 +735,12 @@ def resolve_tag(
     *,
     scope: str | None = None,
 ) -> Resolved:
-    """Resolve an operand against the project's controller, module I/O and program tags.
+    r"""Resolve an operand against controller, module I/O and program tags.
 
     Search order:
 
     - A base containing ``:`` is a module I/O tag, whatever the scope.
-    - An explicit ``\\Prog.`` prefix (or ``scope``) selects that program.
+    - An explicit ``\Prog.`` prefix (or ``scope``) selects that program.
     - ``scope="controller"`` searches controller tags only.
     - ``scope="module_io"`` searches module I/O tags only, unless a program
       named ``module_io`` exists, in which case the program is used.
@@ -755,7 +756,7 @@ def resolve_tag(
     Args:
         project: The loaded project.
         name: Operand text, e.g. ``"a_udt.member[2].3"`` or
-            ``"\\MainProgram.tag"``.
+            ``"\MainProgram.tag"``.
         scope: ``None``, ``"controller"``, ``"module_io"`` or a program name.
 
     Returns:
@@ -925,7 +926,7 @@ def resolve_in_aoi(
     aoi: AOIDefinition,
     name: str,
 ) -> Resolved:
-    """Resolve an operand used inside an Add-On Instruction's logic.
+    r"""Resolve an operand used inside an Add-On Instruction's logic.
 
     The base is looked up among the AOI's parameters, then its local tags
     (case-insensitively). A base with a value tree is walked like a controller
@@ -937,7 +938,7 @@ def resolve_in_aoi(
         project: The loaded project (needed to look up UDT and AOI types).
         aoi: The AOI definition the operand appears in.
         name: Operand text inside the AOI, e.g. ``"seq.FAULT.0"``. A
-            ``\\Prog.`` prefix is not allowed.
+            ``\Prog.`` prefix is not allowed.
 
     Returns:
         The resolved operand. ``scope`` is the AOI name.

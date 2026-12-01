@@ -34,6 +34,15 @@ def _routine(project: Project, program: str, routine: str) -> tuple[str, Routine
 
 
 def _require_type(routine: Routine, kind: str) -> None:
+    """Raise unless the routine's language is `kind`.
+
+    Args:
+        routine: The routine to check.
+        kind: The required language ("RLL" or "ST").
+
+    Raises:
+        L5XError: When the routine is of another or unknown type.
+    """
     actual = _routine_type(routine)
     if actual != kind:
         what = f"is {actual}" if actual else "is of unknown type"
@@ -57,6 +66,13 @@ def check_graphical(
 
     FBD/SFC need content (parsed, root element checked) and no rungs/lines;
     RLL/ST take no content.
+
+    Args:
+        name: Routine name (for error messages and parsing).
+        kind: Routine language: "RLL", "ST", "FBD" or "SFC".
+        content: The ``<FBDContent>``/``<SFCContent>`` XML, or None.
+        rungs: Rung specs given by the caller (must be empty for FBD/SFC).
+        lines: ST lines given by the caller (must be empty for FBD/SFC).
 
     Raises:
         L5XError: When the combination is invalid.
@@ -83,6 +99,19 @@ def check_graphical(
 
 
 def _graphical_element(name: str, kind: str, content: str) -> Any:
+    """Parse FBD/SFC content XML into its content element.
+
+    Args:
+        name: Routine name (for error messages).
+        kind: "FBD" or "SFC".
+        content: The ``<FBDContent>``/``<SFCContent>`` XML.
+
+    Returns:
+        The parsed content element, ready to insert into a routine.
+
+    Raises:
+        ValueError: From py_l5x when the content is not valid for `kind`.
+    """
     return parse_graphical_content(RoutineSpec(name, type_=kind, content=content))
 
 
@@ -91,6 +120,14 @@ def set_graphical_content(routine: Routine, kind: str, content: str) -> None:
 
     Uses py_l5x's content parser and schema-ordered insertion; the routine's
     other children (description, ...) and its position stay untouched.
+
+    Args:
+        routine: The routine to change.
+        kind: "FBD" or "SFC".
+        content: The ``<FBDContent>``/``<SFCContent>`` XML.
+
+    Raises:
+        ValueError: From py_l5x when the content is not valid for `kind`.
     """
     new = _graphical_element(routine.name, kind, content)
     element = routine._element  # py_l5x has no public setter for diagrams
@@ -106,6 +143,19 @@ def add_graphical_routine(
 
     The empty routine is created as RLL (which validates the name and creates
     ``<Routines>`` when needed), then retyped and given its content.
+
+    Args:
+        prog: The py_l5x program to add the routine to.
+        name: New routine name.
+        kind: "FBD" or "SFC".
+        content: The ``<FBDContent>``/``<SFCContent>`` XML.
+        description: Optional routine description.
+
+    Returns:
+        The new routine.
+
+    Raises:
+        ValueError: From py_l5x for an invalid name, duplicate or bad content.
     """
     routine = prog.routines.add(name, "RLL", description=description or None)
     routine._element.set("Type", kind)
@@ -114,7 +164,14 @@ def add_graphical_routine(
 
 
 def graphical_count(routine: Routine) -> dict[str, int]:
-    """Size of a graphical routine for result summaries."""
+    """Return the size of a graphical routine for result summaries.
+
+    Args:
+        routine: An FBD or SFC routine.
+
+    Returns:
+        ``{"sheet_count": n}`` for FBD, ``{"step_count": n}`` for SFC, else ``{}``.
+    """
     if routine.fbd is not None:
         return {"sheet_count": len(routine.fbd.sheets)}
     if routine.sfc is not None:
