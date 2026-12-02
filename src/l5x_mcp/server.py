@@ -68,6 +68,8 @@ Suggested workflow: list_l5x_files -> project_overview -> list_programs / list_r
 read rung comments, and follow next_start_rung when truncated. The operands map says
 what each operand means; use get_tag, get_data_type and get_aoi for deeper detail.
 Use find_references and instruction_usage for cross-references.
+ST line numbers in tool results are 0-based (as in the L5X file), but Studio 5000
+numbers ST lines from 1: add 1 when telling the user which ST line to look at or edit.
 Source-protected AOIs and routines are listed with protected=true; their logic is
 not readable.
 """

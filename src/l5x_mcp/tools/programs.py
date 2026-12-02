@@ -1110,6 +1110,9 @@ def get_routine_logic(
     start_rung=next_start_rung, or use a narrower range or a larger max_chars.
     For a first pass on a long routine, use detail="logic".
 
+    ST line numbers are 0-based; Studio 5000 shows ST lines numbered from 1, so
+    add 1 when pointing the user to a line in Studio.
+
     FBD and SFC routines (programs and AOIs) are returned as the lines of a text
     rendering of the diagram (number = 0-based line index): FBD shows per sheet
     a "Sheet n" header, Elements, Wires and Text; SFC shows the steps (with their
