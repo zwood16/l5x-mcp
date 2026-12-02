@@ -2,13 +2,19 @@
 
 from __future__ import annotations
 
+import logging
 import threading
+import warnings
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
+from urllib.request import url2pathname
 
 from py_l5x import load
 from py_l5x.parsers.project import Project
+
+logger = logging.getLogger(__name__)
 
 #: Folder (relative to the root) where write tools put bare output file names.
 DEFAULT_OUTPUT_DIR = "l5x-mcp-output"
@@ -166,31 +172,148 @@ class ProjectRegistry:
                 until a file is written.
 
         Raises:
-            L5XError: If root is not a directory, or output_dir is outside the
-                root or is the root itself.
+            L5XError: If output_dir is outside an existing root or is the root
+                itself. A root that does not exist is not an error here; it is
+                resolved lazily (see :meth:`ensure_root`).
         """
         if root is None:
-            self.root = Path.cwd().resolve()
+            self.configured_root = Path.cwd().resolve()
         else:
-            self.root = Path(root).resolve()
+            self.configured_root = Path(root).resolve()
+        self._output_dir_setting = output_dir or DEFAULT_OUTPUT_DIR
+        self._root: Path | None = None
+        self._output_dir: Path | None = None
 
-        if not self.root.is_dir():
-            raise L5XError(f"Root directory does not exist: {self.root}")
-
-        out = Path(output_dir or DEFAULT_OUTPUT_DIR).expanduser()
-        if not out.is_absolute():
-            out = self.root / out
-        out = out.resolve()
-        if out == self.root or not out.is_relative_to(self.root):
-            raise L5XError(
-                f"Output directory must be a folder inside the server root "
-                f"{self.root}: {output_dir or DEFAULT_OUTPUT_DIR}"
+        if self.configured_root.is_dir():
+            self._set_root(self.configured_root)
+        else:
+            logger.warning(
+                "Configured root directory does not exist: %s. It will be resolved "
+                "from the client's roots or the working directory on the first "
+                "tool call.",
+                self.configured_root,
             )
-        self.output_dir = out
 
         self._cache: dict[Path, tuple[int, int, Project]] = {}
         self._lock = threading.Lock()
         self._outputs: dict[Path, tuple[int, int]] = {}
+
+    def _set_root(self, root: Path) -> None:
+        """Validate the output folder against ``root`` and adopt both.
+
+        Args:
+            root: An existing, resolved directory.
+
+        Raises:
+            L5XError: If the output folder is outside ``root`` or is ``root``.
+        """
+        out = Path(self._output_dir_setting).expanduser()
+        if not out.is_absolute():
+            out = root / out
+        out = out.resolve()
+        if out == root or not out.is_relative_to(root):
+            raise L5XError(
+                f"Output directory must be a folder inside the server root "
+                f"{root}: {self._output_dir_setting}"
+            )
+        self._output_dir = out
+        self._root = root
+
+    @property
+    def root(self) -> Path:
+        """The resolved root directory.
+
+        Raises:
+            L5XError: If the configured root is missing and not yet resolved.
+        """
+        if self._root is None:
+            raise L5XError(
+                f"Root directory does not exist: {self.configured_root}. It has "
+                "not been resolved from the client's roots or the working "
+                "directory yet."
+            )
+        return self._root
+
+    @property
+    def output_dir(self) -> Path:
+        """The resolved output folder (inside the root).
+
+        Raises:
+            L5XError: If the root is not resolved yet.
+        """
+        self.root  # noqa: B018 - raises while unresolved
+        assert self._output_dir is not None
+        return self._output_dir
+
+    @property
+    def output_dir_hint(self) -> str:
+        """Output folder as shown in instructions; works before resolution."""
+        if self._root is not None:
+            return self.relpath(self.output_dir)
+        return str(self._output_dir_setting)
+
+    async def ensure_root(self, ctx: Any = None) -> Path:
+        """Resolve the root if it is not resolved yet; cache it on success.
+
+        Tries the configured root, then the first existing ``file://`` directory
+        from the client's ``roots/list``, then the current working directory.
+        Failures are not cached, so the next call retries.
+
+        Args:
+            ctx: The tool's MCP ``Context`` (anything with ``session.list_roots``);
+                ``None`` skips the client roots.
+
+        Returns:
+            The resolved root.
+
+        Raises:
+            L5XError: If no usable directory is found, or the output folder is
+                not inside the chosen root.
+        """
+        if self._root is not None:
+            return self._root
+        if self.configured_root.is_dir():
+            self._set_root(self.configured_root)
+            return self.root
+
+        tried: list[str] = []
+        candidate: Path | None = None
+        try:
+            if ctx is None:
+                raise RuntimeError("no request context")
+            with warnings.catch_warnings():  # roots are deprecated in newer SDKs
+                warnings.simplefilter("ignore")
+                result = await ctx.session.list_roots()
+        except Exception as exc:
+            tried.append(f"client roots unavailable ({type(exc).__name__}: {exc})")
+        else:
+            if not result.roots:
+                tried.append("client returned no roots")
+            for item in result.roots:
+                uri = urlparse(str(item.uri))
+                if uri.scheme != "file" or uri.netloc not in ("", "localhost"):
+                    tried.append(f"client root {item.uri} (not a local file:// URI)")
+                    continue
+                path = Path(url2pathname(uri.path))
+                if path.is_dir():
+                    candidate = path.resolve()
+                    break
+                tried.append(f"client root {path} (not a directory)")
+        if candidate is None:
+            try:
+                candidate = Path.cwd().resolve()
+            except OSError as exc:
+                tried.append(f"current directory unavailable ({exc})")
+        if candidate is None:
+            raise L5XError(
+                f"Root directory does not exist: {self.configured_root} "
+                f"(set via --root or L5X_MCP_ROOT). Tried: {'; '.join(tried)}."
+            )
+        self._set_root(candidate)
+        logger.warning(
+            "Configured root %s is missing; using %s", self.configured_root, candidate
+        )
+        return candidate
 
     def record_output(self, path: Path) -> None:
         """Remember a file this server just wrote (see :meth:`is_own_output`).

@@ -77,6 +77,8 @@ With `uv tool install`, use `"command": "l5x-mcp"` and no `args`.
 
 Flags take precedence over environment variables. Boolean variables accept `1`, `true`, `yes` or `on`. Restart the server after changing its configuration.
 
+If the configured root does not exist (for example a temporary folder a client has since deleted), the server still starts and logs a warning. On the first tool call it asks the client for its roots (`roots/list`) and uses the first existing `file://` folder, then falls back to the server's current working directory. If neither works, the tool call fails with an error naming the missing folder and what was tried; the next call retries.
+
 ### Finding .L5X files
 
 - `.L5X` files are found anywhere under the root. Hidden folders, `node_modules`, `__pycache__` and `venv` are skipped.
