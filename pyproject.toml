@@ -1,6 +1,6 @@
 [project]
 name = "l5x-mcp"
-version = "0.4.1"
+version = "0.4.2"
 description = "An MCP server for interacting with L5X files"
 readme = "README.md"
 license = "MIT"
