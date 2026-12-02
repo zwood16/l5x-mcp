@@ -4,16 +4,14 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from py_l5x.build.aoi import _parse_content as parse_graphical_content
 from py_l5x.build.aoi import check_routine_spec
 from py_l5x.build.specs import RoutineSpec
 from py_l5x.parsers.project import Project
 from py_l5x.parsers.routine import Routine
-from py_l5x.parsers.schema import insert_child, remove_child
 
 from l5x_mcp.editing import Edit, edit_errors
 from l5x_mcp.registry import L5XError, ProjectRegistry, lookup, lookup_routine
-from l5x_mcp.specs import RungSpecDict, reorder_graphical
+from l5x_mcp.specs import RungSpecDict
 from l5x_mcp.tools.edit_tags import references
 from l5x_mcp.tools.programs import _routine_type
 
@@ -98,72 +96,6 @@ def check_graphical(
         )
 
 
-def _graphical_element(name: str, kind: str, content: str) -> Any:
-    """Parse FBD/SFC content XML into its content element.
-
-    Args:
-        name: Routine name (for error messages).
-        kind: "FBD" or "SFC".
-        content: The ``<FBDContent>``/``<SFCContent>`` XML.
-
-    Returns:
-        The parsed content element, ready to insert into a routine.
-
-    Raises:
-        ValueError: From py_l5x when the content is not valid for `kind`.
-    """
-    return parse_graphical_content(RoutineSpec(name, type_=kind, content=content))
-
-
-def set_graphical_content(routine: Routine, kind: str, content: str) -> None:
-    """Replace (or create) the FBD/SFC content element of a routine.
-
-    Uses py_l5x's content parser and schema-ordered insertion; the routine's
-    other children (description, ...) and its position stay untouched.
-
-    Args:
-        routine: The routine to change.
-        kind: "FBD" or "SFC".
-        content: The ``<FBDContent>``/``<SFCContent>`` XML.
-
-    Raises:
-        ValueError: From py_l5x when the content is not valid for `kind`.
-    """
-    new = _graphical_element(routine.name, kind, content)
-    reorder_graphical(new)
-    element = routine._element  # py_l5x has no public setter for diagrams
-    for old in element.findall(f"{kind}Content"):
-        remove_child(element, old)
-    insert_child(element, new)
-
-
-def add_graphical_routine(
-    prog: Any, name: str, kind: str, content: str, description: str = ""
-) -> Routine:
-    """Add an FBD/SFC routine to a program (RoutinesCollection.add is RLL/ST only).
-
-    The empty routine is created as RLL (which validates the name and creates
-    ``<Routines>`` when needed), then retyped and given its content.
-
-    Args:
-        prog: The py_l5x program to add the routine to.
-        name: New routine name.
-        kind: "FBD" or "SFC".
-        content: The ``<FBDContent>``/``<SFCContent>`` XML.
-        description: Optional routine description.
-
-    Returns:
-        The new routine.
-
-    Raises:
-        ValueError: From py_l5x for an invalid name, duplicate or bad content.
-    """
-    routine = prog.routines.add(name, "RLL", description=description or None)
-    routine._element.set("Type", kind)
-    set_graphical_content(routine, kind, content)
-    return routine
-
-
 def graphical_count(routine: Routine) -> dict[str, int]:
     """Return the size of a graphical routine for result summaries.
 
@@ -234,8 +166,8 @@ def add_routine(
     prog = lookup(edit.project.programs, program, "Program")
     with edit_errors(f"routine {name!r}"):
         if type in GRAPHICAL:
-            routine = add_graphical_routine(
-                prog, name, type, content or "", description
+            routine = prog.routines.add(
+                name, type, description=description or None, content=content or ""
             )
         else:
             routine = prog.routines.add(name, type, description=description or None)
@@ -572,7 +504,7 @@ def set_routine_content(
         )
     check_graphical(target.name, kind, content)
     with edit_errors(f"routine {target.name!r}"):
-        set_graphical_content(target, kind, content)
+        target.set_content(content)
     return edit.save(
         {
             "program": prog_name,
