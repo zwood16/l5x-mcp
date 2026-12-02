@@ -1,6 +1,6 @@
 [project]
 name = "l5x-mcp"
-version = "0.4.0"
+version = "0.4.1"
 description = "An MCP server for interacting with L5X files"
 readme = "README.md"
 license = "MIT"
@@ -14,7 +14,7 @@ classifiers = [
 requires-python = ">=3.12"
 dependencies = [
     "mcp[cli]>=2.3.0",
-    "py-l5x>=0.5.3",
+    "py-l5x>=0.6.0",
 ]
 
 [project.urls]

@@ -29,7 +29,9 @@ The server is normally started by your MCP client (see [Register the MCP Server]
 uv tool install l5x-mcp
 ```
 
-Upgrade later with `uv tool upgrade l5x-mcp`.
+### Updating
+
+`uvx` caches the package, so refresh it to pick up a new release: `uvx --refresh l5x-mcp --help` (or `uvx l5x-mcp@latest --help`). MCP clients configured with `uvx l5x-mcp` use the new version after you restart them (or the server) following that refresh. With `uv tool install`, run `uv tool upgrade l5x-mcp`.
 
 ## Register the MCP Server
 
@@ -76,6 +78,8 @@ With `uv tool install`, use `"command": "l5x-mcp"` and no `args`.
 | `L5X_MCP_STRUCTURED_OUTPUT` | `--structured-output` | Also return MCP `structuredContent` and output schemas. Results are always returned as compact JSON text.                    |
 
 Flags take precedence over environment variables. Boolean variables accept `1`, `true`, `yes` or `on`. Restart the server after changing its configuration.
+
+If the configured root does not exist (for example a temporary folder a client has since deleted), the server still starts and logs a warning. On the first tool call it asks the client for its roots (`roots/list`) and uses the first existing `file://` folder, then falls back to the server's current working directory. If neither works, the tool call fails with an error naming the missing folder and what was tried; the next call retries.
 
 ### Finding .L5X files
 

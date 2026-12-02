@@ -13,7 +13,7 @@ import json
 from collections.abc import Callable
 from typing import Any, get_type_hints
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 
@@ -228,10 +228,15 @@ def bind_registry(
     if not params or params[0].name != "registry":
         raise TypeError(f"{fn.__name__} must take `registry` as its first parameter")
     params = [p.replace(annotation=hints.get(p.name, p.annotation)) for p in params[1:]]
+    ctx_param = inspect.Parameter(
+        "ctx", inspect.Parameter.POSITIONAL_OR_KEYWORD, annotation=Context
+    )
+    params = [ctx_param, *params]
 
     @functools.wraps(fn)
-    def tool(**kwargs: Any) -> Any:
+    async def tool(ctx: Context, **kwargs: Any) -> Any:
         try:
+            await registry.ensure_root(ctx)
             result = fn(registry, **kwargs)
         except L5XError as exc:
             # ToolError messages reach the model; other exceptions are hidden.
@@ -249,6 +254,7 @@ def bind_registry(
         parameters=params,
         return_annotation=return_annotation if structured_output else str,
     )
+    tool.__annotations__ = {"ctx": Context}
     tool.__doc__ = _strip_registry_doc(inspect.getdoc(fn) or "")
     return tool
 
@@ -309,7 +315,7 @@ def create_server(
     else:
         server = MCPServer(
             name=SERVER_NAME,
-            instructions=edit_instructions(registry.relpath(registry.output_dir)),
+            instructions=edit_instructions(registry.output_dir_hint),
         )
         groups = [(TOOLS, _READ_ONLY), (WRITE_TOOLS, _WRITE)]
     for tool_list, tool_annotations in groups:
