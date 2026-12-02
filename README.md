@@ -21,10 +21,6 @@ uvx l5x-mcp --help
 
 The server is normally started by your MCP client (see [Register the MCP Server](#register-the-mcp-server)). It looks for `.L5X` files in the folder it is started in, so with Claude Code, start `claude` in the folder that holds your exports.
 
-### Updating
-
-`uvx` caches the package, so refresh it to pick up a new release: `uvx --refresh l5x-mcp --help` (or `uvx l5x-mcp@latest --help`). MCP clients configured with `uvx l5x-mcp` use the new version after you restart them (or the server) following that refresh. With `uv tool install`, run `uv tool upgrade l5x-mcp`.
-
 ### Install as a Tool with UV (optional)
 
 `uv` can also install `l5x-mcp` as a tool. This puts `l5x-mcp` on your PATH.
@@ -32,6 +28,10 @@ The server is normally started by your MCP client (see [Register the MCP Server]
 ```bash
 uv tool install l5x-mcp
 ```
+
+### Updating
+
+`uvx` caches the package, so refresh it to pick up a new release: `uvx --refresh l5x-mcp --help` (or `uvx l5x-mcp@latest --help`). MCP clients configured with `uvx l5x-mcp` use the new version after you restart them (or the server) following that refresh. With `uv tool install`, run `uv tool upgrade l5x-mcp`.
 
 ## Register the MCP Server
 
