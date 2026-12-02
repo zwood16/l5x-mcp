@@ -72,9 +72,10 @@ class TestProjectRegistry:
         assert registry.root == tmp_path.resolve()
 
     def test_init_invalid_root(self) -> None:
-        """Test initialization with non-existent root."""
+        """A missing root no longer fails at startup; it is resolved lazily."""
+        registry = ProjectRegistry("/nonexistent/path")
         with pytest.raises(L5XError):
-            ProjectRegistry("/nonexistent/path")
+            _ = registry.root
 
     def test_discover_finds_fixtures(self, fixtures_dir: Path) -> None:
         """Test discover finds all .L5X fixtures."""

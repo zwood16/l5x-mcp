@@ -17,11 +17,16 @@ from __future__ import annotations
 import dataclasses
 import re
 from typing import Annotated, Any, Literal, NotRequired, TypedDict
-from xml.etree import ElementTree as ET
 
-from py_l5x import AOISpec, DataTypeSpec, ProgramSpec, RoutineSpec, RungSpec, TagSpec
-from py_l5x.build.aoi import _parse_content
-from py_l5x.writer import element_to_string
+from py_l5x import (
+    AOISpec,
+    DataTypeSpec,
+    ProgramSpec,
+    RoutineSpec,
+    RungSpec,
+    TagSpec,
+    parse_graphical_content,
+)
 from pydantic import ConfigDict, Field, with_config
 
 from l5x_mcp.registry import L5XError
@@ -311,98 +316,11 @@ class ProgramSpecDict(TypedDict):
     ]
 
 
-_SHEET_ORDER = (
-    "CustomProperties",
-    "Description",
-    "LanguageElements",
-    "IRef",
-    "ORef",
-    "ICon",
-    "OCon",
-    "Block",
-    "Function",
-    "AddOnInstruction",
-    "GSV",
-    "SSV",
-    "JSR",
-    "SBR",
-    "RET",
-    "Wire",
-    "FeedbackWire",
-    "TextBox",
-    "Attachment",
-)
-_SFC_ORDER = (
-    "CustomProperties",
-    "LanguageElements",
-    "Step",
-    "Transition",
-    "Branch",
-    "SbrRet",
-    "Stop",
-    "DirectedLink",
-    "TextBox",
-    "Attachment",
-)
-
-
-def _sort_children(parent: ET.Element, order: tuple[str, ...]) -> bool:
-    """Stable-sort an element's children into schema order, in place.
-
-    Unknown tags keep their relative order after the known ones. When the
-    order changes and the whitespace between children was all whitespace,
-    the tails are normalised to a newline.
-
-    Args:
-        parent: The element whose children are sorted.
-        order: Known child tags in schema order.
-
-    Returns:
-        True when the order changed.
-    """
-    children = list(parent)
-    rank = {tag: i for i, tag in enumerate(order)}
-    ordered = sorted(children, key=lambda c: rank.get(c.tag, len(order)))
-    if ordered == children:
-        return False
-    plain = not (parent.text or "").strip() and all(
-        not (c.tail or "").strip() for c in children
-    )
-    for child in children:
-        parent.remove(child)
-    for child in ordered:
-        parent.append(child)
-        if plain:
-            child.tail = "\n"
-    return True
-
-
-def reorder_graphical(content: ET.Element) -> bool:
-    """Put the children of FBD sheets / SFC content into schema order.
-
-    Studio rejects out-of-order children (XMLSrv_E_ELEMENT_OUT_OF_ORDER), so
-    content is normalised before it is written.
-
-    Args:
-        content: A parsed ``<FBDContent>`` or ``<SFCContent>`` element,
-            modified in place.
-
-    Returns:
-        True when anything was reordered.
-    """
-    if content.tag == "SFCContent":
-        return _sort_children(content, _SFC_ORDER)
-    changed = False
-    for sheet in content.findall("Sheet"):
-        changed = _sort_children(sheet, _SHEET_ORDER) or changed
-    return changed
-
-
 def _routine(data: dict[str, Any]) -> RoutineSpec:
     """Convert routine spec JSON to a py_l5x spec.
 
-    FBD/SFC content is parsed and, only when its children are out of schema
-    order, re-serialised in order; in-order content is kept byte-identical.
+    FBD/SFC content is validated here; py_l5x's builders put it into schema
+    order when the routine is built.
 
     Args:
         data: The routine spec in tool form.
@@ -421,11 +339,9 @@ def _routine(data: dict[str, Any]) -> RoutineSpec:
     spec = RoutineSpec(**fields)
     if spec.type_ in ("FBD", "SFC") and spec.content.strip():
         try:
-            element = _parse_content(spec)
+            parse_graphical_content(spec.type_, spec.content, spec.name)
         except ValueError as error:
             raise L5XError(f"Invalid routine spec {spec.name!r}: {error}") from error
-        if reorder_graphical(element):
-            spec.content = element_to_string(element)
     return spec
 
 

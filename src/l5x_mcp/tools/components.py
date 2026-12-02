@@ -44,7 +44,7 @@ from l5x_mcp.specs import (
     TagSpecDict,
     to_py_spec,
 )
-from l5x_mcp.tools.edit_logic import GRAPHICAL, add_graphical_routine, check_graphical
+from l5x_mcp.tools.edit_logic import GRAPHICAL, check_graphical
 from l5x_mcp.tools.edit_tags import (
     _add_tag_spec,
     check_spec_aliases,
@@ -671,8 +671,11 @@ def create_routine_file(
     )
     with edit_errors(f"routine {spec.name!r}"):
         if spec.type_ in GRAPHICAL:
-            new = add_graphical_routine(
-                prog, spec.name, spec.type_, spec.content, spec.description
+            new = prog.routines.add(
+                spec.name,
+                spec.type_,
+                description=spec.description or None,
+                content=spec.content,
             )
         else:
             new = prog.routines.add(spec.name, spec.type_, description=spec.description)
